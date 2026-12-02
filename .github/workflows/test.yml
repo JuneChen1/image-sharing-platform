@@ -1,0 +1,59 @@
+name: Test
+
+# 每次開 PR、推送到 main，或在 Actions 頁面手動執行時，自動跑單元測試與 API 測試
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 同一個分支又推了新的 commit，就取消還在跑的舊測試（只看最新的結果）
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Unit and API tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # API 測試需要真的 PostgreSQL：用服務容器在同一個 job 裡啟動一個，測完就丟掉。
+    # 官方映像檔內建 uuid-ossp、citext 這些擴充，遷移與 TypeORM 會自己安裝
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: picshare_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # 測試只允許連本機、名稱以 _test 結尾的資料庫（見 test/helpers/env.js）。
+      # 這裡沒有任何真實的機密：CI 裡沒有 .env，伺服器需要的 JWT_SECRET 等設定由測試程式自己提供
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/picshare_test
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # npm test 會先建立測試資料庫（已存在就略過）並套用遷移，再依序跑所有測試
+      - name: Run tests
+        run: npm test
