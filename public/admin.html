@@ -30,6 +30,11 @@
     <div class="btn-group mb-2" role="group" aria-label="管理後台頁籤" data-i18n-aria-label="admin.tabsAria">
       <button type="button" class="btn btn-dark" id="tab-users-btn" data-tab="users" data-i18n="admin.tabUsers">使用者管理</button>
       <button type="button" class="btn btn-outline-dark" id="tab-photos-btn" data-tab="photos" data-i18n="admin.tabPhotos">照片管理</button>
+      <button type="button" class="btn btn-outline-dark" id="tab-reports-btn" data-tab="reports">
+        <span data-i18n="admin.tabReports">檢舉管理</span>
+        <!-- 待處理的檢舉（照片）數量，沒有就不顯示 -->
+        <span id="reports-badge" class="badge rounded-pill text-bg-danger ms-1 d-none"></span>
+      </button>
     </div>
 
     <section id="users-pane">
@@ -115,6 +120,39 @@
           <div id="photos-pagination-info" class="small"></div>
           <nav aria-label="照片分頁" data-i18n-aria-label="admin.photosPaginationAria">
             <ul id="photos-pagination" class="pagination mb-0"></ul>
+          </nav>
+        </div>
+      </div>
+    </section>
+
+    <section id="reports-pane" class="d-none">
+      <div id="reports-alert" class="alert d-none alert-dismissible d-flex align-items-center mb-3" role="alert">
+        <svg id="reports-alert-icon" width="16" height="16" fill="currentColor" class="flex-shrink-0 me-2" viewBox="0 0 16 16" role="img" aria-hidden="true"></svg>
+        <div id="reports-alert-message" class="flex-grow-1"></div>
+        <button type="button" class="btn-close" aria-label="關閉" data-i18n-aria-label="common.close"></button>
+      </div>
+
+      <div id="reports-status" class="text-muted mb-3"></div>
+
+      <div class="card admin-card">
+        <div class="table-responsive">
+          <table class="table admin-table align-middle mb-0">
+            <thead>
+              <tr>
+                <th data-i18n="admin.colPhoto">照片</th>
+                <th data-i18n="adminReports.colCount">被檢舉次數</th>
+                <th data-i18n="adminReports.colReports">檢舉內容</th>
+                <th data-i18n="admin.colSharer">分享者</th>
+                <th data-i18n="common.actions">操作</th>
+              </tr>
+            </thead>
+            <tbody id="reports-table-body"></tbody>
+          </table>
+        </div>
+        <div class="card-footer">
+          <div id="reports-pagination-info" class="small"></div>
+          <nav aria-label="檢舉分頁" data-i18n-aria-label="adminReports.paginationAria">
+            <ul id="reports-pagination" class="pagination mb-0"></ul>
           </nav>
         </div>
       </div>

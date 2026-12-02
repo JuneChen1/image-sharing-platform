@@ -182,30 +182,6 @@
       return;
     }
 
-    const cancelBtn = event.target.closest('button[data-cancel-id]');
-    if (cancelBtn) {
-      if (!window.confirm(i18n.t('home.unshareConfirm'))) return;
-
-      setStatus(i18n.t('home.unsharing'), false);
-      try {
-        const response = await fetch(
-          `/api/v1/shared-photos/${cancelBtn.dataset.cancelId}`,
-          { method: 'DELETE', headers: window.auth.getAuthHeader() }
-        );
-        const body = await response.json();
-
-        if (!response.ok) {
-          setStatus(i18n.apiMessage(body, 'home.unshareFailed'), true);
-          return;
-        }
-
-        await fetchAndRenderPhotos(1);
-      } catch (error) {
-        setStatus(i18n.t('common.networkError'), true);
-      }
-      return;
-    }
-
     const img = event.target.closest('img[data-photo-id]');
     if (!img) return;
 
@@ -482,11 +458,6 @@
             </a>
           </div>
         </div>
-        ${
-          isOwnPhoto
-            ? `<button type="button" class="btn btn-sm btn-outline-danger w-100 mt-2" data-cancel-id="${escapeHtml(photo.id)}">${i18n.t('home.unshare')}</button>`
-            : ''
-        }
       </div>
     `;
   }

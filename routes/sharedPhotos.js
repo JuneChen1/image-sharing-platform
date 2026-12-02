@@ -1,6 +1,11 @@
 const express = require('express');
 const sharedPhotosController = require('../controllers/sharedPhotos');
-const { shareLimiter, uploadLimiter } = require('../middlewares/limiter');
+const reportsController = require('../controllers/reports');
+const {
+  shareLimiter,
+  uploadLimiter,
+  reportLimiter
+} = require('../middlewares/limiter');
 const isAuth = require('../middlewares/isAuth');
 const optionalAuth = require('../middlewares/optionalAuth');
 const uploadImage = require('../middlewares/upload');
@@ -22,6 +27,12 @@ router.post(
   uploadImage,
   rejectNullBytes,
   sharedPhotosController.uploadSharedPhoto
+);
+router.post(
+  '/:sharedId/reports',
+  isAuth,
+  reportLimiter,
+  reportsController.createReport
 );
 router.delete('/:sharedId', isAuth, sharedPhotosController.cancelSharedPhoto);
 router.get('/', optionalAuth, sharedPhotosController.getSharedImages);

@@ -135,6 +135,16 @@ const adminController = {
         if (!photo) return;
         fileKey = photo.file_key;
 
+        // 檢舉紀錄會隨照片一起被資料庫刪除，所以要在刪除之前先統計，寫進稽核紀錄
+        const [{ report_count: reportCount, report_reasons: reportReasons }] =
+          await manager.query(
+            `SELECT COUNT(*)::int AS report_count,
+                    string_agg(DISTINCT reason, ', ' ORDER BY reason) AS report_reasons
+             FROM photo_reports
+             WHERE shared_photo_id = $1`,
+            [id]
+          );
+
         await manager
           .getRepository('SharedPhotoCategories')
           .delete({ sharedPhotos: { id } });
@@ -157,7 +167,9 @@ const adminController = {
             original_sharer_name: photo.user.name,
             deleted_by_admin_id: req.user.id,
             deleted_by_admin_name: req.user.name,
-            reason
+            reason,
+            report_count: reportCount,
+            report_reasons: reportReasons
           });
         }
       });
@@ -189,6 +201,8 @@ const adminController = {
         'deleted_by_admin_id',
         'deleted_by_admin_name',
         'reason',
+        'report_count',
+        'report_reasons',
         'deleted_at'
       ];
 
@@ -225,6 +239,108 @@ const adminController = {
 
   getUnsplashQuota(req, res) {
     res.status(200).json({ status: 'success', data: getRateLimit() });
+  },
+
+  // 待處理的舉報清單：一列是一張被舉報的照片（管理者的處理對象是整張照片），
+  // 被舉報次數多的排前面，次數一樣就最近被舉報的在前。已駁回的舉報不會出現
+  async getReports(req, res, next) {
+    try {
+      const { page, limit } = req.query;
+      const pageNum = page !== undefined ? Number(page) : 1;
+      const limitNum = limit !== undefined ? Number(limit) : 20;
+      if (
+        !isPositiveInteger(pageNum) ||
+        !isPositiveInteger(limitNum) ||
+        limitNum > 100
+      )
+        return next(appError('INVALID_FIELDS'));
+
+      const [{ total }] = await dataSource.query(
+        `SELECT COUNT(DISTINCT shared_photo_id)::int AS total
+         FROM photo_reports
+         WHERE status = 'open'`
+      );
+
+      const photos = await dataSource.query(
+        `SELECT sp.id, sp.image_url, sp.source_type, sp.photographer_name,
+                sp.is_original, sp.origin_url, sp.note, sp.created_at,
+                u.id AS user_id, u.name AS user_name,
+                g.open_count, g.latest_report_at
+         FROM (
+           SELECT shared_photo_id,
+                  COUNT(*)::int AS open_count,
+                  MAX(created_at) AS latest_report_at
+           FROM photo_reports
+           WHERE status = 'open'
+           GROUP BY shared_photo_id
+         ) g
+         JOIN shared_photos sp ON sp.id = g.shared_photo_id
+         JOIN users u ON u.id = sp.user_id
+         ORDER BY g.open_count DESC, g.latest_report_at DESC, sp.id
+         LIMIT $1 OFFSET $2`,
+        [limitNum, (pageNum - 1) * limitNum]
+      );
+
+      // 這一頁每張照片的待處理舉報（含舉報者名稱，只有管理者看得到；不回傳舉報者的 Email）
+      const reportsByPhoto = new Map();
+      if (photos.length > 0) {
+        const reports = await dataSource.query(
+          `SELECT r.id, r.shared_photo_id, r.reason, r.detail, r.created_at,
+                  ru.id AS reporter_id, ru.name AS reporter_name
+           FROM photo_reports r
+           JOIN users ru ON ru.id = r.reporter_id
+           WHERE r.status = 'open' AND r.shared_photo_id = ANY($1::uuid[])
+           ORDER BY r.created_at DESC`,
+          [photos.map((photo) => photo.id)]
+        );
+        reports.forEach(({ shared_photo_id: photoId, ...report }) => {
+          if (!reportsByPhoto.has(photoId)) reportsByPhoto.set(photoId, []);
+          reportsByPhoto.get(photoId).push(report);
+        });
+      }
+
+      res.status(200).json({
+        status: 'success',
+        data: {
+          photos: photos.map((photo) => ({
+            ...photo,
+            reports: reportsByPhoto.get(photo.id) ?? []
+          })),
+          pagination: {
+            page: pageNum,
+            limit: limitNum,
+            total,
+            total_pages: Math.ceil(total / limitNum)
+          }
+        }
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  // 駁回一張照片的舉報：把這張照片所有待處理的舉報一次標成已駁回，照片維持分享中
+  async dismissReports(req, res, next) {
+    try {
+      const { id } = req.params;
+      if (!isValidUUID(id)) return next(appError('INVALID_FIELDS'));
+
+      const result = await dataSource
+        .getRepository('PhotoReports')
+        .update(
+          { sharedPhotos: { id }, status: 'open' },
+          { status: 'dismissed' }
+        );
+
+      // 照片不存在、已被下架，或這張沒有待處理的舉報
+      if (!result.affected) return next(appError('NOT_FOUND'));
+
+      res
+        .status(200)
+        .json({ status: 'success', data: { dismissed: result.affected } });
+    } catch (error) {
+      next(error);
+    }
   }
 };
 

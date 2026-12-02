@@ -14,5 +14,10 @@ router.get(
   adminController.exportDeletedSharedPhotos
 );
 router.get('/unsplash-quota', adminController.getUnsplashQuota);
+router.get('/reports', adminController.getReports);
+router.patch(
+  '/shared-photos/:id/reports/dismiss',
+  adminController.dismissReports
+);
 
 module.exports = router;

@@ -52,6 +52,18 @@ module.exports = new EntitySchema({
       nullable: false,
       default: 'unsplash'
     },
+    // 下架當下這張照片被檢舉過幾次（含已駁回的），以及檢舉原因的種類（例如 "copyright, other"）。
+    // 沒被檢舉過就是 0 和 NULL，可以看出這次下架是管理者自己發現的，還是來自檢舉
+    report_count: {
+      type: 'int',
+      nullable: false,
+      default: 0
+    },
+    report_reasons: {
+      type: 'varchar',
+      length: 100,
+      nullable: true
+    },
     deleted_at: {
       type: 'timestamp',
       createDate: true

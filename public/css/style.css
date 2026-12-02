@@ -1370,6 +1370,39 @@ body > main {
   margin-bottom: 0.75rem;
 }
 
+/* 右上角的「⋯」選單鈕：圓形、點擊區 44px；上下用負的外距，不把作者那一列撐高 */
+.photo-menu-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -0.5rem -0.5rem -0.5rem 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: transparent;
+  color: #495057;
+}
+
+.photo-menu-btn:hover,
+.photo-menu-btn:focus-visible,
+.photo-menu-btn.show {
+  background-color: rgba(108, 117, 125, 0.16);
+  color: #212529;
+}
+
+.photo-menu-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+
+.dropdown-item .photo-menu-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
 .photo-detail-image-wrap {
   text-align: center;
 }
@@ -1644,6 +1677,35 @@ html:not([lang="en"]) .lang-en {
   height: 64px;
   object-fit: cover;
   border-radius: 4px;
+}
+
+/* 檢舉管理：一張照片的檢舉清單（很多筆時在格子裡捲動，不把整列撐得很高） */
+.admin-report-list {
+  min-width: 14rem;
+  max-width: 30rem;
+  max-height: 14rem;
+  overflow-y: auto;
+  text-align: left;
+}
+
+.admin-report-item + .admin-report-item {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #eee;
+}
+
+.admin-report-detail {
+  margin-top: 0.125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767.98px) {
+  .admin-report-list {
+    min-width: 0;
+    max-width: none;
+    flex: 1;
+  }
 }
 
 .btn-close.btn-close-sm {
