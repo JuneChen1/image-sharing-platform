@@ -48,12 +48,13 @@
     }
   }
 
-  // 上傳來源的致謝行（取代「來自 Unsplash」）：原創顯示「原創作品」，非原創顯示指向出處的「來源」連結
+  // 上傳來源的致謝行（取代「來自 Unsplash」）：有出處連結就顯示成連結（原創是「原創作品」、非原創是「來源」），
+  // 原創作品沒填連結時只有純文字「原創作品」
   function uploadSourceHTML(photo) {
-    if (photo.is_original) {
+    if (!hasOriginLink(photo)) {
       return `<span>${escapeHtml(i18n.t('common.originalWork'))}</span>`;
     }
-    return `<a href="${escapeHtml(photo.origin_url)}" ${originLinkAttrs}>${escapeHtml(i18n.t('common.source'))}<svg class="lightbox-credit-external" ${UNSPLASH_ICON_ATTRS}><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>`;
+    return `<a href="${escapeHtml(photo.origin_url)}" ${originLinkAttrs}>${escapeHtml(originLinkLabel(photo))}<svg class="lightbox-credit-external" ${UNSPLASH_ICON_ATTRS}><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>`;
   }
 
   // 傳 photo（一筆完整的照片資料）時，作者、致謝與下載都依來源（Unsplash 或上傳）自動決定，

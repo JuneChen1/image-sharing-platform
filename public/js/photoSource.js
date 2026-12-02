@@ -32,14 +32,22 @@ const photoDownloadAttrs = (photo) =>
 // 上傳照片的出處連結：使用者填的，一律另開分頁，並帶 noopener、noreferrer、nofollow
 const originLinkAttrs = 'target="_blank" rel="noopener noreferrer nofollow"';
 
+// 上傳照片是否有可以顯示的出處連結：非原創一定有（必填）；原創的有填才有（選填）
+const hasOriginLink = (photo) => isUploadPhoto(photo) && Boolean(photo.origin_url);
+
+// 出處連結顯示的文字：原創作品維持「原創作品」，非原創是「來源」
+const originLinkLabel = (photo) =>
+  i18n.t(photo.is_original ? 'common.originalWork' : 'common.source');
+
 // 卡片作者下面那一行：Unsplash 來源是「來自 Unsplash」（API 規定要標示）；
-// 上傳來源是「原創作品」，非原創則是指向出處的「來源」連結
+// 上傳來源：有出處連結就顯示成連結（原創作品是「原創作品」、非原創是「來源」，樣式相同），
+// 原創作品沒填連結時只有純文字「原創作品」
 const photoSourceLineHTML = (photo) => {
   if (!isUploadPhoto(photo)) return unsplashCreditHTML();
 
-  if (photo.is_original) {
+  if (!hasOriginLink(photo)) {
     return `<span class="photo-credit-source photo-credit-plain">${escapeHtml(i18n.t('common.originalWork'))}</span>`;
   }
 
-  return `<a href="${escapeHtml(photo.origin_url)}" ${originLinkAttrs} class="photo-credit-source"><svg class="photo-credit-icon" ${UNSPLASH_ICON_ATTRS}><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>${escapeHtml(i18n.t('common.source'))}</span><svg class="photo-credit-external" ${UNSPLASH_ICON_ATTRS}><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>`;
+  return `<a href="${escapeHtml(photo.origin_url)}" ${originLinkAttrs} class="photo-credit-source"><svg class="photo-credit-icon" ${UNSPLASH_ICON_ATTRS}><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>${escapeHtml(originLinkLabel(photo))}</span><svg class="photo-credit-external" ${UNSPLASH_ICON_ATTRS}><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>`;
 };
