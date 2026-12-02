@@ -48,20 +48,20 @@ async function sendReportNotificationEmail({
   });
 
   const lines = [
-    '收到一則新的照片舉報。',
+    '收到一則新的照片檢舉。',
     '',
     baseUrl ? `照片：${baseUrl}/photos/${photoId}` : `照片 ID：${photoId}`,
     `原因：${label}`,
     `說明：${detail ?? '（未填寫）'}`,
-    `舉報時間：${time}（台北時間）`,
-    `這張照片累計被舉報：${reportCount} 次`
+    `檢舉時間：${time}（台北時間）`,
+    `這張照片累計被檢舉：${reportCount} 次`
   ];
   if (baseUrl) lines.push('', `管理後台：${baseUrl}/admin.html`);
 
   await transporter.sendMail({
     from: process.env.MAIL_FROM || process.env.MAIL_USER,
     to,
-    subject: `[PicShare] 新的照片舉報：${label}`,
+    subject: `[PicShare] 新的照片檢舉：${label}`,
     text: lines.join('\n')
   });
 }
