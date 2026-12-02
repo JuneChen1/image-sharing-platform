@@ -38,7 +38,7 @@
   }
 
   // 致謝的第二行：Unsplash 來源是「來自 Unsplash」（Unsplash API 規定要標示，連結帶 utm）；
-  // 上傳來源是「原創作品」，非原創則是指向出處的「來源」連結
+  // 上傳來源：有出處連結就顯示成連結（原創是「原創作品」、非原創是「來源」），原創作品沒填連結時只有純文字
   function creditSourceHtml(item) {
     if (!isUploadPhoto(item)) {
       return `<span class="lightbox-credit-source">
@@ -48,11 +48,11 @@
           </span>`;
     }
 
-    if (item.is_original) {
+    if (!hasOriginLink(item)) {
       return `<span class="lightbox-credit-source"><span>${escapeHtml(i18n.t('common.originalWork'))}</span></span>`;
     }
 
-    return `<span class="lightbox-credit-source"><a href="${escapeHtml(item.origin_url)}" ${originLinkAttrs}>${escapeHtml(i18n.t('common.source'))}<svg class="lightbox-credit-external" ${SVG_ATTRS}><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></span>`;
+    return `<span class="lightbox-credit-source"><a href="${escapeHtml(item.origin_url)}" ${originLinkAttrs}>${escapeHtml(originLinkLabel(item))}<svg class="lightbox-credit-external" ${SVG_ATTRS}><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></span>`;
   }
 
   function render() {
@@ -92,11 +92,6 @@
       </div>
       ${categoriesHtml ? `<div class="d-flex flex-wrap gap-2 mt-3">${categoriesHtml}</div>` : ''}
       ${isUpload && photo.note ? `<p class="photo-detail-note">${escapeHtml(photo.note)}</p>` : ''}
-      ${
-        isUpload && photo.is_original && photo.origin_url
-          ? `<p class="small mt-2 mb-0">${escapeHtml(i18n.t('photo.relatedLink'))}：<a href="${escapeHtml(photo.origin_url)}" ${originLinkAttrs}>${escapeHtml(photo.origin_url)}</a></p>`
-          : ''
-      }
       <div class="photo-detail-footer">
         <div class="d-flex flex-column gap-1">
           <span>${escapeHtml(i18n.t('lightbox.sharedBy'))}<a href="/user-shared-photos.html?userId=${encodeURIComponent(photo.user_id)}" class="person-link"><span class="person-name">${escapeHtml(photo.user_name)}</span></a></span>
