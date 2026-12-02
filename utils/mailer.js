@@ -24,4 +24,46 @@ async function sendResetPasswordEmail(to, resetUrl) {
   });
 }
 
-module.exports = { sendResetPasswordEmail };
+const REPORT_REASON_LABELS = {
+  copyright: '侵權',
+  inappropriate: '不當內容',
+  other: '其他'
+};
+
+// 寄給管理者的舉報通知。說明欄是使用者輸入的文字，所以只用純文字（text）寄，不拼進 HTML；
+// 主旨只放固定的原因名稱，不放使用者輸入。不放舉報者的資料，要查再到管理後台看
+async function sendReportNotificationEmail({
+  to,
+  photoId,
+  reason,
+  detail,
+  reportCount,
+  reportedAt
+}) {
+  const baseUrl = (process.env.FRONTEND_URL || '').replace(/\/+$/, '');
+  const label = REPORT_REASON_LABELS[reason] ?? reason;
+  const time = new Date(reportedAt).toLocaleString('zh-TW', {
+    timeZone: 'Asia/Taipei',
+    hour12: false
+  });
+
+  const lines = [
+    '收到一則新的照片舉報。',
+    '',
+    baseUrl ? `照片：${baseUrl}/photos/${photoId}` : `照片 ID：${photoId}`,
+    `原因：${label}`,
+    `說明：${detail ?? '（未填寫）'}`,
+    `舉報時間：${time}（台北時間）`,
+    `這張照片累計被舉報：${reportCount} 次`
+  ];
+  if (baseUrl) lines.push('', `管理後台：${baseUrl}/admin.html`);
+
+  await transporter.sendMail({
+    from: process.env.MAIL_FROM || process.env.MAIL_USER,
+    to,
+    subject: `[PicShare] 新的照片舉報：${label}`,
+    text: lines.join('\n')
+  });
+}
+
+module.exports = { sendResetPasswordEmail, sendReportNotificationEmail };
