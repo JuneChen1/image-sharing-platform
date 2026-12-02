@@ -39,6 +39,18 @@ const uploadLimiter = rateLimit({
   message: errorBody('TOO_MANY_REQUESTS')
 });
 
+// 舉報：每個使用者每小時最多 10 次（含失敗的），避免用舉報洗版或洗管理者的信箱。
+// 放在 isAuth 之後，所以用使用者 id 計數
+const reportLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  keyGenerator: (req) => req.user.id,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  statusCode: errors.TOO_MANY_REQUESTS.status,
+  message: errorBody('TOO_MANY_REQUESTS')
+});
+
 // 帳號相關的限流依用途拆開，避免登入、註冊、改密碼共用同一個計數器
 function createAuthLimiter({
   windowMs,
@@ -83,6 +95,7 @@ module.exports = {
   globalLimiter,
   shareLimiter,
   uploadLimiter,
+  reportLimiter,
   loginLimiter,
   registerLimiter,
   passwordResetLimiter,
