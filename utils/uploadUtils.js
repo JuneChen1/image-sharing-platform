@@ -76,4 +76,9 @@ function parseUploadFields(body) {
   };
 }
 
-module.exports = { parseUploadFields };
+module.exports = {
+  parseUploadFields,
+  parseCategories,
+  parseOriginUrl,
+  parseNote
+};

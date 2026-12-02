@@ -20,7 +20,12 @@ const {
 } = require('../utils/sharedPhotosUtils');
 const { dataSource } = require('../db/data-source');
 const { In } = require('typeorm');
-const { parseUploadFields } = require('../utils/uploadUtils');
+const {
+  parseUploadFields,
+  parseCategories,
+  parseOriginUrl,
+  parseNote
+} = require('../utils/uploadUtils');
 const { processUploadedImage } = require('../utils/imageUtils');
 const storage = require('../utils/storage');
 const { getPositiveIntEnv } = require('../utils/env');
@@ -379,6 +384,96 @@ const uploadSharedPhoto = async (req, res, next) => {
   }
 };
 
+// 修改自己分享的照片：分類（整批取代）、備註、出處連結，送哪個就改哪個（至少要送一個）。
+// 只動這幾張表與欄位，不碰 shared_photos 的其他欄位，所以別人的收藏、分享時間與熱門排序都不受影響。
+// 是否原創是上傳時的著作權聲明，不開放修改；備註與出處連結只有上傳的照片才有，Unsplash 來源的照片送這兩個欄位會被拒絕。
+// 找不到或不是自己的一律 404（和取消分享一致）
+const updateSharedPhoto = async (req, res, next) => {
+  const { sharedId } = req.params;
+  if (!isValidUUID(sharedId)) return next(appError('INVALID_ID'));
+  const user = req.user;
+  const body = req.body;
+  const has = (field) => Object.hasOwn(body, field);
+
+  if (!has('customCategories') && !has('note') && !has('originUrl')) {
+    return next(appError('NOTHING_TO_UPDATE'));
+  }
+
+  try {
+    // 分類要求陣列（JSON 沒有「只送一個時變字串」的問題）；去重、數量與內容的檢查和分享時一致
+    let names = null;
+    if (has('customCategories')) {
+      if (!Array.isArray(body.customCategories)) {
+        return next(appError('INVALID_CATEGORIES'));
+      }
+      names = parseCategories(body.customCategories);
+    }
+
+    const photo = await dataSource
+      .getRepository('SharedPhotos')
+      .findOneBy({ id: sharedId, user: { id: user.id } });
+    if (!photo) return next(appError('NOT_FOUND'));
+
+    // 空字串或 null 代表清掉；原創作品的連結可以清掉，非原創一定要有（parseOriginUrl 會擋）
+    const columns = {};
+    if (has('note') || has('originUrl')) {
+      if (photo.source_type !== 'upload')
+        return next(appError('INVALID_FIELDS'));
+      if (has('note')) columns.note = parseNote(body.note ?? '');
+      if (has('originUrl')) {
+        columns.origin_url = parseOriginUrl(
+          body.originUrl ?? '',
+          photo.is_original
+        );
+      }
+    }
+
+    await dataSource.transaction(async (manager) => {
+      // 鎖住這張照片：同一張同時被改兩次時排隊執行，否則兩邊都先刪再寫分類會撞到唯一約束；
+      // 鎖到的是 0 列，代表等待期間照片被取消分享了
+      const locked = await manager.query(
+        `SELECT id FROM shared_photos WHERE id = $1 FOR UPDATE`,
+        [photo.id]
+      );
+      if (locked.length === 0) throw appError('NOT_FOUND');
+
+      if (Object.keys(columns).length > 0) {
+        await manager.getRepository('SharedPhotos').update(photo.id, columns);
+      }
+
+      if (names) {
+        // 新的分類加進 categories 表，已經存在的跳過（作法同分享）。
+        // 被拿掉的分類即使沒有照片在用也留在表裡：分類列表只列有照片的分類，不會顯示出來
+        await manager.query(
+          `INSERT INTO categories (name)
+          SELECT unnest($1::text[])
+          ON CONFLICT (name) DO NOTHING`,
+          [names]
+        );
+        const categories = await manager
+          .getRepository('Categories')
+          .find({ where: { name: In(names) } });
+
+        const joinRepo = manager.getRepository('SharedPhotoCategories');
+        await joinRepo.delete({ sharedPhotos: { id: photo.id } });
+        await joinRepo.save(
+          categories.map((category) =>
+            joinRepo.create({
+              sharedPhotos: { id: photo.id },
+              categories: category
+            })
+          )
+        );
+      }
+    });
+
+    const data = await loadSharedPhotoDetail(photo.id, user.id);
+    res.status(200).json({ status: 'success', data });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const cancelSharedPhoto = async (req, res, next) => {
   const { sharedId } = req.params;
   if (!isValidUUID(sharedId)) {
@@ -426,5 +521,6 @@ module.exports = {
   getSharedImages,
   getSharedImageById,
   uploadSharedPhoto,
+  updateSharedPhoto,
   cancelSharedPhoto
 };
