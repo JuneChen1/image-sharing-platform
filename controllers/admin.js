@@ -135,6 +135,16 @@ const adminController = {
         if (!photo) return;
         fileKey = photo.file_key;
 
+        // 檢舉紀錄會隨照片一起被資料庫刪除，所以要在刪除之前先統計，寫進稽核紀錄
+        const [{ report_count: reportCount, report_reasons: reportReasons }] =
+          await manager.query(
+            `SELECT COUNT(*)::int AS report_count,
+                    string_agg(DISTINCT reason, ', ' ORDER BY reason) AS report_reasons
+             FROM photo_reports
+             WHERE shared_photo_id = $1`,
+            [id]
+          );
+
         await manager
           .getRepository('SharedPhotoCategories')
           .delete({ sharedPhotos: { id } });
@@ -157,7 +167,9 @@ const adminController = {
             original_sharer_name: photo.user.name,
             deleted_by_admin_id: req.user.id,
             deleted_by_admin_name: req.user.name,
-            reason
+            reason,
+            report_count: reportCount,
+            report_reasons: reportReasons
           });
         }
       });
@@ -189,6 +201,8 @@ const adminController = {
         'deleted_by_admin_id',
         'deleted_by_admin_name',
         'reason',
+        'report_count',
+        'report_reasons',
         'deleted_at'
       ];
 
