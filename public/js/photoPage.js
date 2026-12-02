@@ -25,18 +25,22 @@
   const ICON_MORE =
     '<svg class="photo-menu-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="19" cy="12" r="1.75"/></svg>';
   const ICON_FLAG = `<svg class="photo-menu-icon" ${SVG_ATTRS}><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg>`;
-  const ICON_TRASH = `<svg class="photo-menu-icon" ${SVG_ATTRS}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`;
+  const ICON_EDIT = `<svg class="photo-menu-icon" ${SVG_ATTRS}><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>`;
+  const ICON_TRASH =`<svg class="photo-menu-icon" ${SVG_ATTRS}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`;
 
-  // 右上角的「⋯」選單，內容依身分而定：別人的照片（含訪客）是「檢舉」，自己的照片是「取消分享」
+  // 右上角的「⋯」選單，內容依身分而定：別人的照片（含訪客）是「檢舉」，自己的照片是「編輯資訊」與「取消分享」
   function menuHtml(isOwnPhoto) {
-    const item = isOwnPhoto
-      ? `<button type="button" id="photo-unshare" class="dropdown-item d-flex align-items-center gap-2 text-danger">${ICON_TRASH}<span>${escapeHtml(i18n.t('home.unshare'))}</span></button>`
-      : `<button type="button" id="photo-report" class="dropdown-item d-flex align-items-center gap-2">${ICON_FLAG}<span>${escapeHtml(i18n.t('photo.report'))}</span></button>`;
+    const items = isOwnPhoto
+      ? `<li><button type="button" id="photo-edit" class="dropdown-item d-flex align-items-center gap-2">${ICON_EDIT}<span>${escapeHtml(i18n.t('photo.edit'))}</span></button></li>
+            <li><button type="button" id="photo-unshare" class="dropdown-item d-flex align-items-center gap-2 text-danger">${ICON_TRASH}<span>${escapeHtml(i18n.t('home.unshare'))}</span></button></li>`
+      : `<li><button type="button" id="photo-report" class="dropdown-item d-flex align-items-center gap-2">${ICON_FLAG}<span>${escapeHtml(i18n.t('photo.report'))}</span></button></li>`;
 
     return `
         <div class="dropdown ms-auto flex-shrink-0">
           <button type="button" class="photo-menu-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="${escapeHtml(i18n.t('photo.moreOptions'))}">${ICON_MORE}</button>
-          <ul class="dropdown-menu dropdown-menu-end"><li>${item}</li></ul>
+          <ul class="dropdown-menu dropdown-menu-end">
+            ${items}
+          </ul>
         </div>`;
   }
 
@@ -153,6 +157,11 @@
       return;
     }
 
+    if (event.target.closest('#photo-edit')) {
+      window.openEditPhotoModal(photo);
+      return;
+    }
+
     if (event.target.closest('#photo-unshare')) {
       if (!window.confirm(i18n.t('home.unshareConfirm'))) return;
 
@@ -185,6 +194,14 @@
       photo.favorites_count = (photo.favorites_count || 0) + 1;
     }
     photo.is_collected = true;
+    render();
+  });
+
+  // 編輯（分類、備註、來源連結）存好之後，直接用回傳的整筆資料更新畫面，不必重新載入頁面
+  document.addEventListener('photoupdated', (event) => {
+    if (!photo || event.detail.photo.id !== photo.id) return;
+
+    photo = event.detail.photo;
     render();
   });
 
