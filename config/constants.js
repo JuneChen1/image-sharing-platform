@@ -5,6 +5,8 @@ module.exports = {
   collectionMaxCount: 10,
   categoryMaxCount: 10,
   reportDetailMaxLength: 500, // 舉報的補充說明最多幾個字
+  reportReasons: ['copyright', 'inappropriate', 'other'], // 舉報原因：侵權、不當內容、其他（要和 photo_reports 的 CHECK 一致）
+
   // 上傳圖片
   noteMaxLength: 500,
   originUrlMaxLength: 2048,
@@ -17,6 +19,7 @@ module.exports = {
   uploadTotalLimitDefault: 100, // 每人最多保留幾張上傳的照片，可用 UPLOAD_TOTAL_LIMIT 覆寫
   uploadBrowserCacheSeconds: 60 * 60, // 上傳圖片：瀏覽器快取 1 小時
   uploadEdgeCacheSeconds: 24 * 60 * 60, // 上傳圖片：Cloudflare 邊緣快取 1 天（下架後舊副本最多留這麼久）
+
   unsplashBaseUrl: 'https://api.unsplash.com',
   unsplashTimeoutMs: 10000, // 對 Unsplash 的請求最多等幾毫秒，超過就當成失敗
   headers: {
