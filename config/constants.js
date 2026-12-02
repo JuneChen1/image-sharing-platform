@@ -4,6 +4,7 @@ module.exports = {
   collectionNameMaxLength: 100,
   collectionMaxCount: 10,
   categoryMaxCount: 10,
+  reportDetailMaxLength: 500, // 舉報的補充說明最多幾個字
   // 上傳圖片
   noteMaxLength: 500,
   originUrlMaxLength: 2048,
