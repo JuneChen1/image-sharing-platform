@@ -1679,6 +1679,35 @@ html:not([lang="en"]) .lang-en {
   border-radius: 4px;
 }
 
+/* 檢舉管理：一張照片的檢舉清單（很多筆時在格子裡捲動，不把整列撐得很高） */
+.admin-report-list {
+  min-width: 14rem;
+  max-width: 30rem;
+  max-height: 14rem;
+  overflow-y: auto;
+  text-align: left;
+}
+
+.admin-report-item + .admin-report-item {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #eee;
+}
+
+.admin-report-detail {
+  margin-top: 0.125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767.98px) {
+  .admin-report-list {
+    min-width: 0;
+    max-width: none;
+    flex: 1;
+  }
+}
+
 .btn-close.btn-close-sm {
   font-size: 0.6rem;
 }
