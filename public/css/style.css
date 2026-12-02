@@ -1370,6 +1370,39 @@ body > main {
   margin-bottom: 0.75rem;
 }
 
+/* 右上角的「⋯」選單鈕：圓形、點擊區 44px；上下用負的外距，不把作者那一列撐高 */
+.photo-menu-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -0.5rem -0.5rem -0.5rem 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: transparent;
+  color: #495057;
+}
+
+.photo-menu-btn:hover,
+.photo-menu-btn:focus-visible,
+.photo-menu-btn.show {
+  background-color: rgba(108, 117, 125, 0.16);
+  color: #212529;
+}
+
+.photo-menu-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+
+.dropdown-item .photo-menu-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
 .photo-detail-image-wrap {
   text-align: center;
 }

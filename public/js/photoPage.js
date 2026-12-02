@@ -22,6 +22,24 @@
   const ICON_DOWNLOAD =
     '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/></svg>';
 
+  const ICON_MORE =
+    '<svg class="photo-menu-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="19" cy="12" r="1.75"/></svg>';
+  const ICON_FLAG = `<svg class="photo-menu-icon" ${SVG_ATTRS}><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg>`;
+  const ICON_TRASH = `<svg class="photo-menu-icon" ${SVG_ATTRS}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`;
+
+  // 右上角的「⋯」選單，內容依身分而定：別人的照片（含訪客）是「檢舉」，自己的照片是「取消分享」
+  function menuHtml(isOwnPhoto) {
+    const item = isOwnPhoto
+      ? `<button type="button" id="photo-unshare" class="dropdown-item d-flex align-items-center gap-2 text-danger">${ICON_TRASH}<span>${escapeHtml(i18n.t('home.unshare'))}</span></button>`
+      : `<button type="button" id="photo-report" class="dropdown-item d-flex align-items-center gap-2">${ICON_FLAG}<span>${escapeHtml(i18n.t('photo.report'))}</span></button>`;
+
+    return `
+        <div class="dropdown ms-auto flex-shrink-0">
+          <button type="button" class="photo-menu-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="${escapeHtml(i18n.t('photo.moreOptions'))}">${ICON_MORE}</button>
+          <ul class="dropdown-menu dropdown-menu-end"><li>${item}</li></ul>
+        </div>`;
+  }
+
   function setStatus(text, isError) {
     statusEl.textContent = text;
     statusEl.classList.toggle('text-danger', isError);
@@ -86,6 +104,7 @@
           <a href="${photographerLink}" ${authorAttrs} class="lightbox-photographer-name">${escapeHtml(name)}</a>
           ${creditSourceHtml(photo)}
         </div>
+        ${menuHtml(isOwnPhoto)}
       </div>
       <div class="photo-detail-image-wrap">
         <img src="${escapeHtml(photo.image_url)}" class="photo-detail-image" alt="${escapeHtml(i18n.t('common.photoAlt', { name }))}" />
@@ -112,11 +131,6 @@
               ? `<button type="button" id="photo-share" class="btn btn-outline-dark rounded-pill d-inline-flex align-items-center gap-1">${ICON_SHARE}<span>${escapeHtml(i18n.t('common.share'))}</span></button>`
               : ''
           }
-          ${
-            isOwnPhoto
-              ? `<button type="button" id="photo-unshare" class="btn btn-outline-danger rounded-pill">${escapeHtml(i18n.t('home.unshare'))}</button>`
-              : ''
-          }
           <a href="${escapeHtml(photoDownloadHref(photo))}" ${photoDownloadAttrs(photo)} class="btn btn-dark rounded-pill d-inline-flex align-items-center gap-1">${ICON_DOWNLOAD}<span>${escapeHtml(i18n.t('common.download'))}</span></a>
         </div>
       </div>
@@ -135,6 +149,12 @@
 
     if (event.target.closest('#photo-share')) {
       window.openShareModal(photo.unsplash_page_url);
+      return;
+    }
+
+    if (event.target.closest('#photo-report')) {
+      // 訪客點「檢舉」會被導去登入，登入後回到這一頁
+      window.openReportModal(photo.id);
       return;
     }
 
