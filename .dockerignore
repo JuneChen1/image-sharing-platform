@@ -3,6 +3,7 @@ node_modules
 .git
 *.log
 develop
+test
 .claude
 uploads
 Dockerfile
