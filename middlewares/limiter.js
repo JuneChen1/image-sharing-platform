@@ -51,6 +51,18 @@ const reportLimiter = rateLimit({
   message: errorBody('TOO_MANY_REQUESTS')
 });
 
+// 編輯分享的照片（改分類）：每個使用者每小時最多 30 次（含失敗的），每次都會寫資料庫。
+// 放在 isAuth 之後，所以用使用者 id 計數
+const editLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 30,
+  keyGenerator: (req) => req.user.id,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  statusCode: errors.TOO_MANY_REQUESTS.status,
+  message: errorBody('TOO_MANY_REQUESTS')
+});
+
 // 帳號相關的限流依用途拆開，避免登入、註冊、改密碼共用同一個計數器
 function createAuthLimiter({
   windowMs,
@@ -96,6 +108,7 @@ module.exports = {
   shareLimiter,
   uploadLimiter,
   reportLimiter,
+  editLimiter,
   loginLimiter,
   registerLimiter,
   passwordResetLimiter,

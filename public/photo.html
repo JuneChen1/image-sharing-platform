@@ -38,6 +38,56 @@
 
   <div data-include="/partials/footer.html"></div>
 
+  <!-- 編輯視窗（自己的照片才會開）：改來源連結、備註與分類。只有詳情頁用到，所以放在這一頁 -->
+  <div class="modal fade" id="editPhotoModal" tabindex="-1" aria-labelledby="editPhotoModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form id="edit-photo-form" novalidate>
+          <div class="modal-header">
+            <h5 class="modal-title" id="editPhotoModalLabel" data-i18n="editPhoto.title">編輯資訊</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="關閉" data-i18n-aria-label="common.close"></button>
+          </div>
+          <div class="modal-body">
+            <!-- 來源連結與備註只有上傳的照片才有；Unsplash 來源的照片整塊隱藏，只能改分類 -->
+            <div id="edit-photo-upload-fields">
+              <label for="edit-photo-origin-url" class="form-label">
+                <span id="edit-origin-label-required" data-i18n="share.originLabelRequired">來源連結（必填）</span>
+                <span id="edit-origin-label-optional" class="d-none" data-i18n="share.originLabelOptional">作品集或其他連結（選填）</span>
+              </label>
+              <input type="url" id="edit-photo-origin-url" class="form-control mb-3" placeholder="https://" inputmode="url" maxlength="2048" />
+
+              <label for="edit-photo-note" class="form-label" data-i18n="share.noteLabel">備註（選填）</label>
+              <textarea id="edit-photo-note" class="form-control mb-3" rows="2" maxlength="500"></textarea>
+            </div>
+
+            <label for="edit-category-input" class="form-label" data-i18n="share.categoryLabel">分類（以空白分隔）</label>
+            <div class="d-flex gap-2 mb-2">
+              <input
+                type="text"
+                id="edit-category-input"
+                class="form-control"
+                placeholder="例：貓 狗 鳥"
+                data-i18n-placeholder="share.categoryPlaceholder"
+                maxlength="1100"
+              />
+              <button type="button" id="edit-category-add-btn" class="btn btn-outline-dark text-nowrap" data-i18n="share.add">新增</button>
+            </div>
+            <div id="edit-category-list" class="d-flex flex-wrap gap-2 mb-2"></div>
+            <div id="edit-photo-alert" class="alert d-none alert-dismissible d-flex align-items-center mt-2 mb-0" role="alert">
+              <svg id="edit-photo-alert-icon" width="16" height="16" fill="currentColor" class="flex-shrink-0 me-2" viewBox="0 0 16 16" role="img" aria-hidden="true"></svg>
+              <div id="edit-photo-alert-message" class="flex-grow-1"></div>
+              <button type="button" class="btn-close" aria-label="關閉" data-i18n-aria-label="common.close"></button>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-i18n="common.cancel">取消</button>
+            <button type="submit" id="edit-photo-submit-btn" class="btn btn-dark" data-i18n="editPhoto.save">儲存</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- 檢舉視窗：只有詳情頁用到，所以放在這一頁，不放共用的 chrome.html -->
   <div class="modal fade" id="reportModal" tabindex="-1" aria-labelledby="reportModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -99,6 +149,7 @@
   <script src="/js/share.js"></script>
   <script src="/js/collect.js"></script>
   <script src="/js/report.js"></script>
+  <script src="/js/editPhoto.js"></script>
   <script src="/js/photoPage.js"></script>
 </body>
 </html>

@@ -4,7 +4,8 @@ const reportsController = require('../controllers/reports');
 const {
   shareLimiter,
   uploadLimiter,
-  reportLimiter
+  reportLimiter,
+  editLimiter
 } = require('../middlewares/limiter');
 const isAuth = require('../middlewares/isAuth');
 const optionalAuth = require('../middlewares/optionalAuth');
@@ -33,6 +34,12 @@ router.post(
   isAuth,
   reportLimiter,
   reportsController.createReport
+);
+router.patch(
+  '/:sharedId',
+  isAuth,
+  editLimiter,
+  sharedPhotosController.updateSharedPhoto
 );
 router.delete('/:sharedId', isAuth, sharedPhotosController.cancelSharedPhoto);
 router.get('/', optionalAuth, sharedPhotosController.getSharedImages);
