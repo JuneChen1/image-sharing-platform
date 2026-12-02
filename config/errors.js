@@ -84,13 +84,13 @@ module.exports = {
   },
 
   // 舉報
-  INVALID_REPORT_REASON: { status: 400, message: '請選擇舉報原因' },
+  INVALID_REPORT_REASON: { status: 400, message: '請選擇檢舉原因' },
   INVALID_REPORT_DETAIL: {
     status: 400,
     message: '說明不可超過 500 字，且不可含 < >'
   },
-  CANNOT_REPORT_OWN_PHOTO: { status: 403, message: '不能舉報自己的照片' },
-  ALREADY_REPORTED: { status: 409, message: '你已經舉報過這張照片了' },
+  CANNOT_REPORT_OWN_PHOTO: { status: 403, message: '不能檢舉自己的照片' },
+  ALREADY_REPORTED: { status: 409, message: '你已經檢舉過這張照片了' },
 
   // Unsplash 上游（查單張照片回 404 用 UNSPLASH_PHOTO_NOT_FOUND；其他路徑上游回 404 時呼叫端會用 { status: 404 } 覆寫）
   UNSPLASH_PHOTO_NOT_FOUND: { status: 404, message: '找不到這張圖片' },
