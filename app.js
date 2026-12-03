@@ -2,6 +2,7 @@ require('dotenv').config();
 const path = require('path');
 
 const { getMissingEnvs } = require('./utils/env');
+const { toSafeLog } = require('./utils/safeLog');
 
 const missingEnvs = getMissingEnvs();
 if (missingEnvs.length > 0) {
@@ -16,7 +17,7 @@ async function main() {
     await dataSource.initialize();
     console.log('資料庫連線成功');
   } catch (error) {
-    console.error('資料庫連線失敗：', error);
+    console.error('資料庫連線失敗：', toSafeLog(error));
     process.exit(1);
   }
 
@@ -99,7 +100,7 @@ async function main() {
         .json(errorBody('PAYLOAD_TOO_LARGE'));
     }
 
-    console.error(err);
+    console.error(toSafeLog(err));
     res
       .status(errors.SERVER_ERROR.status)
       .json(errorBody('SERVER_ERROR', 'failed'));

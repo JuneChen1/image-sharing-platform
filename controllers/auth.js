@@ -9,6 +9,7 @@ const {
 } = require('../utils/validUtils');
 const { nameMaxLength } = require('../config/constants');
 const appError = require('../utils/appError');
+const { toSafeLog } = require('../utils/safeLog');
 const { dataSource } = require('../db/data-source');
 const { sendResetPasswordEmail } = require('../utils/mailer');
 const { signAuthToken } = require('../utils/tokenUtils');
@@ -127,7 +128,7 @@ const forgotPassword = async (req, res, next) => {
       try {
         await sendResetPasswordEmail(user.email, resetUrl);
       } catch (mailError) {
-        console.error('寄送重設密碼信件失敗：', mailError);
+        console.error('寄送重設密碼信件失敗：', toSafeLog(mailError));
       }
     }
 
