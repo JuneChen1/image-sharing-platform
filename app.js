@@ -33,6 +33,7 @@ async function main() {
   const userRouter = require('./routes/users');
   const adminRouter = require('./routes/admin');
   const rejectNullBytes = require('./middlewares/rejectNullBytes');
+  const securityHeaders = require('./middlewares/securityHeaders');
   const errors = require('./config/errors');
   const errorBody = require('./utils/errorBody');
 
@@ -44,6 +45,10 @@ async function main() {
   const allowedOrigins = process.env.FRONTEND_URL
     ? [new URL(process.env.FRONTEND_URL).origin]
     : [];
+
+  // 安全標頭要放在最前面，靜態網頁、API、錯誤回應才都帶得到
+  app.disable('x-powered-by');
+  app.use(securityHeaders);
 
   app.use(cors({ origin: allowedOrigins }));
   app.use(express.json());

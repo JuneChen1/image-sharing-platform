@@ -37,6 +37,7 @@
 * 帳號安全：密碼只存 bcrypt 雜湊值，以 JWT 驗證登入，並對登入、註冊、上傳等操作做請求限流。
 * 上傳檔案：只接受特定圖片格式（不收 SVG），限制大小與像素，由伺服器重新編碼；儲存檔名由系統產生，讀取時嚴格檢查路徑。
 * 輸入與輸出：後端做輸入驗證，前端輸出做 escape，降低注入與 XSS 風險；使用者填寫的連結只接受 `https://`。
+* 安全標頭：設定 CSP（目前為只回報的觀察階段）、HSTS、`X-Content-Type-Options`、`X-Frame-Options` 與 `Referrer-Policy`。
 * 機密與雲端權限：機密只放在後端環境變數，S3 為私有 bucket，前端載入的 CDN 檔案加上 SRI 完整性檢查。
 
 ---
@@ -66,6 +67,7 @@
 2. Amazon S3（線上的圖片儲存）
 3. SMTP 郵件服務（忘記密碼時寄送重設連結；使用 Brevo，以自己的網域寄信）
 4. 部署：AWS（EC2、RDS、S3）、Cloudflare（DNS、Tunnel）
+5. 流量統計：Cloudflare Web Analytics
 
 ---
 
