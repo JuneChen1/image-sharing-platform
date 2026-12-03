@@ -1,5 +1,6 @@
 const { dataSource } = require('../db/data-source');
 const appError = require('../utils/appError');
+const { toSafeLog } = require('../utils/safeLog');
 const { isValidUUID } = require('../utils/validUtils');
 const { parseReportFields } = require('../utils/reportUtils');
 const { getEmailListEnv } = require('../utils/env');
@@ -69,7 +70,7 @@ const createReport = async (req, res, next) => {
 
     // 回應送出之後才通知，不讓寄信拖慢舉報；寄信失敗只記日誌，不影響舉報的結果
     notifyAdmins(report, photo.id).catch((mailError) => {
-      console.error('寄送舉報通知信失敗：', mailError);
+      console.error('寄送舉報通知信失敗：', toSafeLog(mailError));
     });
   } catch (error) {
     if (error.code === '23505') return next(appError('ALREADY_REPORTED'));

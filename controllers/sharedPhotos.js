@@ -12,6 +12,7 @@ const {
   isValidUUID
 } = require('../utils/validUtils');
 const appError = require('../utils/appError');
+const { toSafeLog } = require('../utils/safeLog');
 const {
   attachCategories,
   attachFavoritesCount,
@@ -377,7 +378,10 @@ const uploadSharedPhoto = async (req, res, next) => {
     // 已經存了檔案但後面失敗：把檔案刪掉，不留孤兒檔案（刪除失敗只記日誌，不蓋掉原本的錯誤）
     if (key) {
       await storage.remove(key).catch((removeError) => {
-        console.error('清除上傳失敗後的孤兒檔案時出錯：', removeError);
+        console.error(
+          '清除上傳失敗後的孤兒檔案時出錯：',
+          toSafeLog(removeError)
+        );
       });
     }
     next(error);

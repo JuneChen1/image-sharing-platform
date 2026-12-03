@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { toSafeLog } = require('../safeLog');
 
 // 上傳圖片的儲存層。其他程式（上傳 API、讀取路由、刪除）只呼叫這裡，不知道底下用哪個驅動。
 // STORAGE_DRIVER=local（預設，存在本機磁碟）或 s3（線上用，需要 S3_BUCKET），介面一樣：save、read、remove。
@@ -55,7 +56,7 @@ async function removeMany(keys) {
   await Promise.all(
     validKeys.map((key) =>
       remove(key).catch((error) => {
-        console.error(`刪除上傳檔案失敗（key：${key}）：`, error);
+        console.error(`刪除上傳檔案失敗（key：${key}）：`, toSafeLog(error));
       })
     )
   );
