@@ -216,7 +216,8 @@
 </div>
 
 <div class="modal fade" id="collectModal" tabindex="-1" aria-labelledby="collectModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
+  <!-- 不垂直置中：置中時訊息框一出現整個視窗會上移，同一個位置變成下一列，連點會誤按到別的收藏庫 -->
+  <div class="modal-dialog">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="collectModalLabel" data-i18n="collect.title">加入收藏庫</h5>

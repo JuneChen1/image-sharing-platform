@@ -7,51 +7,64 @@
   const collectNewBtn = document.getElementById('collect-new-btn');
 
   let currentPhotoId = null;
+  // 目前清單：{ photoId, added: 這張照片所在的收藏庫 id }
+  let currentView = null;
+  // 送出中的列（照片:收藏庫），回應回來之前不能再點（防連點）；關掉視窗再打開也一樣擋住
+  const pendingRows = new Set();
 
   // 每人的收藏庫上限，要和 controllers/collections.js 的 collectCount 檢查一致
   const COLLECTION_LIMIT = 10;
 
   const { show: showAlert, hide: hideAlert } = createAlert('collect', 'mt-2 mb-0');
 
-  // 每一列：名稱靠左，狀態圖示固定在最右邊（還沒加入是「＋」，已加入是「打勾」），兩種狀態圖示在同一個位置
-  const ICON_ADD = `
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="collect-item-icon text-secondary" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/>
+  // 每一列：名稱靠左，狀態圖示固定在最右邊（還沒加入是「＋」，已加入是「打勾」），兩種狀態圖示在同一個位置。
+  // 已加入的列再點一次會移出；滑鼠移上去時打勾換成「－」（樣式在 style.css）
+  const icon = (className, path) => `
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="collect-item-icon ${className}" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="${path}"/>
               </svg>`;
-  const ICON_ADDED = `
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="collect-item-icon text-success" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0"/>
-              </svg>`;
+  const ICON_ADD = icon('text-secondary', 'M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2');
+  const ICON_ADDED =
+    icon('collect-icon-added text-success', 'M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0') +
+    icon('collect-icon-remove text-danger', 'M2 8a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11A.5.5 0 0 1 2 8');
 
-  // 照片已在該收藏庫：右側打勾並停用
-  function addedItemHtml(name) {
+  const rowKey = (photoId, collectionId) => `${photoId}:${collectionId}`;
+  const findRow = (collectionId) =>
+    collectListEl.querySelector(`button[data-collection-id="${CSS.escape(collectionId)}"]`);
+
+  function setRowState(button, added) {
+    const { name } = button.dataset;
+    button.setAttribute('aria-pressed', String(added));
+    button.title = added ? i18n.t('collect.removeHint', { name }) : name;
+    button.querySelector('.collect-item-state').innerHTML = added ? ICON_ADDED : ICON_ADD;
+  }
+
+  function rowHtml(collection) {
     return `
             <button
               type="button"
-              class="list-group-item list-group-item-added collect-item"
-              title="${escapeHtml(name)}"
-              disabled
+              class="list-group-item list-group-item-action collect-item"
+              data-collection-id="${escapeHtml(collection.id)}"
+              data-name="${escapeHtml(collection.name)}"
             >
-              <span class="text-truncate">${escapeHtml(name)}</span>${ICON_ADDED}
+              <span class="text-truncate">${escapeHtml(collection.name)}</span>
+              <span class="collect-item-state d-inline-flex flex-shrink-0"></span>
             </button>
           `;
   }
 
-  // 加入成功（或已存在）後就地換成已加入樣式，不必關掉再打開才看到打勾
-  function markAsAdded(collectionId) {
-    const button = collectListEl.querySelector(
-      `button[data-collection-id="${collectionId}"]`
-    );
-    if (button) button.outerHTML = addedItemHtml(button.title);
-  }
-
   async function loadCollections() {
+    const photoId = currentPhotoId;
+    currentView = null;
     collectListEl.innerHTML = `<div class="text-muted small">${i18n.t('common.loading')}</div>`;
     const response = await fetch(
-      `/api/v1/users/me/collections?photoId=${encodeURIComponent(currentPhotoId)}`,
+      `/api/v1/users/me/collections?photoId=${encodeURIComponent(photoId)}`,
       { headers: { ...window.auth.getAuthHeader() } }
     );
     const body = await response.json();
+
+    // 等回應的期間視窗可能已經關掉或換成別張照片
+    if (photoId !== currentPhotoId) return;
 
     if (!response.ok) {
       collectListEl.innerHTML = '';
@@ -72,63 +85,123 @@
       return;
     }
 
-    collectListEl.innerHTML = body.data
-      .map((collection) =>
-        collection.hasPhoto
-          ? addedItemHtml(collection.name)
-          : `
-            <button
-              type="button"
-              class="list-group-item list-group-item-action collect-item"
-              data-collection-id="${escapeHtml(collection.id)}"
-              title="${escapeHtml(collection.name)}"
-            >
-              <span class="text-truncate">${escapeHtml(collection.name)}</span>${ICON_ADD}
-            </button>
-          `
-      )
-      .join('');
+    currentView = {
+      photoId,
+      added: new Set(body.data.filter((c) => c.hasPhoto).map((c) => c.id))
+    };
+    collectListEl.innerHTML = body.data.map(rowHtml).join('');
+    for (const collection of body.data) {
+      const row = findRow(collection.id);
+      setRowState(row, collection.hasPhoto);
+      row.disabled = pendingRows.has(rowKey(photoId, collection.id));
+    }
   }
 
-  async function addPhotoToCollection(collectionId) {
-    showAlert(i18n.t('collect.adding'), 'secondary');
-    try {
-      const response = await fetch(
-        `/api/v1/users/me/collections/${collectionId}/favorites`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...window.auth.getAuthHeader()
-          },
-          body: JSON.stringify({ photoId: currentPhotoId })
-        }
-      );
-      const body = await response.json();
+  // 伺服器那邊狀態改變後：更新清單與目前的列，回傳這張照片還在不在任何收藏庫
+  function applyMembership(view, collectionId, added) {
+    // 視窗關掉又重開同一張照片時，以畫面上最新的那份清單為準
+    const target = currentView && currentView.photoId === view.photoId ? currentView : view;
+    if (added) target.added.add(collectionId);
+    else target.added.delete(collectionId);
 
-      if (response.ok) {
-        showAlert(i18n.t('collect.added'), 'success');
-        markAsAdded(collectionId);
-        document.dispatchEvent(
-          new CustomEvent('photocollected', {
-            detail: { photoId: currentPhotoId }
-          })
-        );
-      } else if (response.status === 409) {
-        showAlert(i18n.t('collect.duplicate'));
-        markAsAdded(collectionId);
-      } else {
-        showAlert(i18n.apiMessage(body, 'collect.addFailed'));
+    if (target === currentView) {
+      const row = findRow(collectionId);
+      if (row) {
+        setRowState(row, added);
+        // 剛點完滑鼠還停在上面，先顯示結果（打勾或＋），移開後再停上來才顯示「－」
+        row.dataset.fresh = '';
       }
+    }
+    return target.added.size > 0;
+  }
+
+  function notify(type, detail) {
+    document.dispatchEvent(new CustomEvent(type, { detail }));
+  }
+
+  async function addPhotoToCollection(view, collectionId) {
+    const { photoId } = view;
+    showAlert(i18n.t('collect.adding'), 'secondary');
+    const response = await fetch(
+      `/api/v1/users/me/collections/${collectionId}/favorites`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...window.auth.getAuthHeader()
+        },
+        body: JSON.stringify({ photoId })
+      }
+    );
+    const body = await response.json();
+
+    // 409：已經在這個收藏庫裡了，畫面一樣改成已加入
+    if (!response.ok && response.status !== 409) {
+      showAlert(i18n.apiMessage(body, 'collect.addFailed'));
+      return;
+    }
+    if (response.ok) showAlert(i18n.t('collect.added'), 'success');
+    else showAlert(i18n.t('collect.duplicate'));
+    applyMembership(view, collectionId, true);
+    notify('photocollected', { photoId, collectionId });
+  }
+
+  async function removePhotoFromCollection(view, collectionId) {
+    const { photoId } = view;
+    showAlert(i18n.t('collect.removing'), 'secondary');
+    const response = await fetch(
+      `/api/v1/users/me/collections/${collectionId}/favorites/${photoId}`,
+      { method: 'DELETE', headers: { ...window.auth.getAuthHeader() } }
+    );
+    const body = await response.json();
+
+    // 404：本來就不在這個收藏庫了（例如在別的分頁移出過），畫面一樣改成未加入
+    if (!response.ok && response.status !== 404) {
+      showAlert(i18n.apiMessage(body, 'common.removeFailed'));
+      return;
+    }
+    showAlert(i18n.t('collect.removed'), 'success');
+    const stillCollected = applyMembership(view, collectionId, false);
+    notify('photouncollected', { photoId, collectionId, stillCollected });
+  }
+
+  // 點一列：沒加入就加入，已加入就移出
+  async function toggleCollection(collectionId) {
+    const view = currentView;
+    if (!view) return;
+    const key = rowKey(view.photoId, collectionId);
+    if (pendingRows.has(key)) return;
+
+    const row = findRow(collectionId);
+    const hadFocus = row && row === document.activeElement;
+    pendingRows.add(key);
+    if (row) row.disabled = true;
+    try {
+      if (view.added.has(collectionId)) await removePhotoFromCollection(view, collectionId);
+      else await addPhotoToCollection(view, collectionId);
     } catch (error) {
       showAlert(i18n.t('common.networkError'));
+    } finally {
+      pendingRows.delete(key);
+      const current = currentView && currentView.photoId === view.photoId ? findRow(collectionId) : null;
+      if (current) {
+        current.disabled = false;
+        if (hadFocus) current.focus();
+      }
     }
   }
 
   collectListEl.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-collection-id]');
     if (!button) return;
-    addPhotoToCollection(button.dataset.collectionId);
+    // 雙擊的第二下不算：回應很快時它會落在回應之後，把剛加入的又移出去（鍵盤操作的 detail 是 0）
+    if (event.detail > 1) return;
+    toggleCollection(button.dataset.collectionId);
+  });
+
+  collectListEl.addEventListener('mouseout', (event) => {
+    const button = event.target.closest('button[data-fresh]');
+    if (button && !button.contains(event.relatedTarget)) delete button.dataset.fresh;
   });
 
   let isCreatingCollection = false;
@@ -174,7 +247,7 @@
 
       collectNewNameEl.value = '';
       await loadCollections();
-      await addPhotoToCollection(body.data.id);
+      await toggleCollection(body.data.id);
     } catch (error) {
       showAlert(i18n.t('common.networkError'));
     } finally {
@@ -189,6 +262,7 @@
     collectNewNameEl.disabled = false;
     collectNewBtn.disabled = true;
     currentPhotoId = null;
+    currentView = null;
   });
 
   window.openCollectModal = async (photoId) => {

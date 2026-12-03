@@ -446,6 +446,25 @@
     }
   });
 
+  const collectModalEl = document.getElementById('collectModal');
+  let photosOutdated = false;
+
+  function reloadIfOutdated() {
+    if (!photosOutdated || !currentCollection) return;
+    photosOutdated = false;
+    loadCollectionPhotos();
+  }
+
+  for (const type of ['photocollected', 'photouncollected']) {
+    document.addEventListener(type, (event) => {
+      if (!currentCollection || event.detail.collectionId !== currentCollection.id) return;
+      photosOutdated = true;
+      // 視窗已經先關掉才收到回應時，直接重新載入
+      if (!collectModalEl.classList.contains('show')) reloadIfOutdated();
+    });
+  }
+  collectModalEl.addEventListener('hidden.bs.modal', reloadIfOutdated);
+
   document.addEventListener('langchange', () => {
     if (currentCollection) {
       loadCollectionPhotos();
