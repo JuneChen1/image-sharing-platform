@@ -18,8 +18,8 @@ const contentSecurityPolicy = [
 ].join('; ');
 
 const headers = {
-  // 目前只回報、不阻擋；線上確認沒有違規後改成 Content-Security-Policy
-  'Content-Security-Policy-Report-Only': contentSecurityPolicy,
+  // 不在名單上的資源一律擋下。要先觀察新規則時，改用 Content-Security-Policy-Report-Only（只回報不阻擋）
+  'Content-Security-Policy': contentSecurityPolicy,
   // 瀏覽器之後一律用 HTTPS 連本站。先設一天，穩定後再拉長；不加 includeSubDomains，避免影響其他子網域
   'Strict-Transport-Security': 'max-age=86400',
   // 不讓瀏覽器猜內容類型

@@ -25,23 +25,25 @@ describe('安全標頭', () => {
   for (const [label, url] of targets) {
     it(`${label}帶有安全標頭，且不透露 x-powered-by`, async () => {
       const { headers } = await ctx.api.get(url);
-      assert.match(headers.get('content-security-policy-report-only'), /default-src 'self'/);
+      assert.match(headers.get('content-security-policy'), /default-src 'self'/);
       assert.equal(headers.get('strict-transport-security'), 'max-age=86400');
       assert.equal(headers.get('x-content-type-options'), 'nosniff');
       assert.equal(headers.get('x-frame-options'), 'DENY');
       assert.equal(headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
       assert.equal(headers.get('x-powered-by'), null);
+      // 正式阻擋，不是只回報
+      assert.equal(headers.get('content-security-policy-report-only'), null);
     });
   }
 
   it('CSP 不放寬行內腳本、行內樣式與 eval', async () => {
     const { headers } = await ctx.api.get('/');
-    assert.doesNotMatch(headers.get('content-security-policy-report-only'), /unsafe-inline|unsafe-eval/);
+    assert.doesNotMatch(headers.get('content-security-policy'), /unsafe-inline|unsafe-eval/);
   });
 
   it('HTML 引用的外部腳本與樣式，來源都列在 CSP 裡', async () => {
     const { headers } = await ctx.api.get('/');
-    const csp = headers.get('content-security-policy-report-only');
+    const csp = headers.get('content-security-policy');
     const allowed = (name) => csp.split('; ').find((d) => d.startsWith(`${name} `)).split(' ');
 
     let checked = 0;
