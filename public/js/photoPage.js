@@ -197,6 +197,15 @@
     render();
   });
 
+  document.addEventListener('photouncollected', (event) => {
+    if (!photo || event.detail.photoId !== photo.id) return;
+    if (event.detail.stillCollected || !photo.is_collected) return;
+
+    photo.favorites_count = Math.max((photo.favorites_count || 0) - 1, 0);
+    photo.is_collected = false;
+    render();
+  });
+
   // 編輯（分類、備註、來源連結）存好之後，直接用回傳的整筆資料更新畫面，不必重新載入頁面
   document.addEventListener('photoupdated', (event) => {
     if (!photo || event.detail.photo.id !== photo.id) return;

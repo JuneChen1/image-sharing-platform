@@ -1548,11 +1548,27 @@ a.tag-pill:hover {
   flex-shrink: 0;
 }
 
-#collect-list .list-group-item-added {
-  background-color: #fff;
-  color: #212529;
-  opacity: 1;
-  cursor: default;
+/* 已加入的列：平常顯示打勾；滑鼠移上去或用鍵盤聚焦時換成「－」，表示再點一次會移出 */
+#collect-list .collect-icon-remove {
+  display: none;
+}
+
+@media (hover: hover) {
+  #collect-list .collect-item:not([data-fresh]):not(:disabled):hover .collect-icon-added {
+    display: none;
+  }
+
+  #collect-list .collect-item:not([data-fresh]):not(:disabled):hover .collect-icon-remove {
+    display: inline;
+  }
+}
+
+#collect-list .collect-item:not([data-fresh]):focus-visible .collect-icon-added {
+  display: none;
+}
+
+#collect-list .collect-item:not([data-fresh]):focus-visible .collect-icon-remove {
+  display: inline;
 }
 
 #collectModal .modal-dialog {

@@ -223,6 +223,26 @@
   }
 
   // 收藏成功後就地更新收藏數與「已收藏」狀態（同步 currentPhotos，縮放重繪時才不會變回舊狀態）
+  function updateCollectBadge(photo) {
+    const badge = resultsEl.querySelector(
+      `.photo-collect-badge[data-collect-id="${CSS.escape(photo.id)}"]`
+    );
+    if (!badge) return;
+    badge.classList.toggle('is-collected', photo.is_collected);
+    badge.title = collectBadgeTitle(photo);
+    badge.setAttribute('aria-label', badge.title);
+    badge.querySelector('span').textContent = photo.favorites_count;
+  }
+
+  // 從所有收藏庫都移出了，這個人才不算收藏者
+  document.addEventListener('photouncollected', (event) => {
+    const photo = currentPhotos.find((p) => p.id === event.detail.photoId);
+    if (!photo || event.detail.stillCollected || !photo.is_collected) return;
+    photo.favorites_count = Math.max((photo.favorites_count || 0) - 1, 0);
+    photo.is_collected = false;
+    updateCollectBadge(photo);
+  });
+
   document.addEventListener('photocollected', (event) => {
     const photo = currentPhotos.find((p) => p.id === event.detail.photoId);
     if (!photo) return;
@@ -232,14 +252,7 @@
       photo.favorites_count = (photo.favorites_count || 0) + 1;
     }
     photo.is_collected = true;
-    const badge = resultsEl.querySelector(
-      `.photo-collect-badge[data-collect-id="${CSS.escape(photo.id)}"]`
-    );
-    if (!badge) return;
-    badge.classList.add('is-collected');
-    badge.title = collectBadgeTitle(photo);
-    badge.setAttribute('aria-label', badge.title);
-    badge.querySelector('span').textContent = photo.favorites_count;
+    updateCollectBadge(photo);
   });
 
   // 分享成功並關閉彈窗後，回第 1 頁重新載入（新照片在「最新」排序的最前面）

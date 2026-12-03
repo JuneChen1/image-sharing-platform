@@ -118,6 +118,9 @@ const i18n = (function () {
       'collect.added': '已加入收藏庫！',
       'collect.duplicate': '這張照片已經在這個收藏庫了',
       'collect.addFailed': '加入失敗',
+      'collect.removing': '移出中...',
+      'collect.removed': '已從收藏庫移出',
+      'collect.removeHint': '從「{name}」移出',
       'collect.creating': '建立中...',
 
       'home.searchPlaceholder': '搜尋分享者或分類',
@@ -491,6 +494,9 @@ const i18n = (function () {
       'collect.added': 'Added to collection!',
       'collect.duplicate': 'This photo is already in this collection',
       'collect.addFailed': 'Failed to add',
+      'collect.removing': 'Removing...',
+      'collect.removed': 'Removed from collection',
+      'collect.removeHint': 'Remove from “{name}”',
       'collect.creating': 'Creating...',
 
       'home.searchPlaceholder': 'Sharer or category',
