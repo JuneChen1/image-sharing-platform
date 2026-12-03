@@ -1,5 +1,7 @@
 # 圖個方便 | PicShare - 圖片分享網站
 
+[![Test](https://github.com/JuneChen1/image-sharing-platform/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/JuneChen1/image-sharing-platform/actions/workflows/test.yml?query=branch%3Amain)
+
 🔗 前往網頁：<https://picshare.junenaga.com>
 
 一個讓使用者上傳、分享與收藏照片的社群網站。本專案為架站與全端開發練習作品，旨在練習檔案上傳與處理、雲端部署、資料庫設計（CRUD）以及符合著作權規範的網頁呈現。
@@ -138,6 +140,8 @@ npm test          # 全部：單元測試 + API 測試
 npm run test:unit # 只跑單元測試（不需要資料庫）
 npm run test:api  # 只跑 API 測試
 ```
+
+開 PR 或推送到 `main` 時，GitHub Actions 會用 PostgreSQL 服務容器自動執行 `npm test`（設定在 `.github/workflows/test.yml`）。
 
 * **單元測試**：驗證輸入檢查、儲存層（本機磁碟與 S3，用假的 S3 客戶端）、寄信內容、環境變數解析、錯誤碼一致性。
 * **API 測試**：在測試資料庫上啟動真正的伺服器，用 HTTP 打 API（帳號與登入、上傳與讀取、編輯照片、檢舉與後台處理、稽核紀錄）。每個測試檔各自啟動伺服器，寄信與圖片儲存都被隔離（不會真的寄信、圖片存在暫存資料夾）。
