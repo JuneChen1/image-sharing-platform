@@ -41,7 +41,7 @@
 - 輸入與輸出：後端做輸入驗證，前端輸出做 escape，降低注入與 XSS 風險；使用者填寫的連結只接受 `https://`。
 - 安全標頭：設定 CSP（只允許載入列出的來源）、HSTS、`X-Content-Type-Options`、`X-Frame-Options` 與 `Referrer-Policy`。
 - 機密與雲端權限：機密只放在後端環境變數，S3 為私有 bucket，前端載入的 CDN 檔案加上 SRI 完整性檢查。
-- 日誌：錯誤寫入日誌前先整理，不記錄資料庫查詢參數，Email 會遮蔽。
+- 日誌：錯誤寫入日誌前先整理，不記錄資料庫查詢參數，Email 會遮蔽；線上的 App 日誌送到 CloudWatch Logs。
 
 ---
 
@@ -71,7 +71,7 @@
 1. PostgreSQL
 2. Amazon S3（線上的圖片儲存）
 3. SMTP 郵件服務（忘記密碼時寄送重設連結；使用 Brevo，以自己的網域寄信）
-4. 部署：AWS（EC2、RDS、S3）、Cloudflare（DNS、Tunnel）
+4. 部署：AWS（EC2、RDS、S3、CloudWatch Logs）、Cloudflare（DNS、Tunnel）
 5. 流量統計：Cloudflare Web Analytics
 
 ---

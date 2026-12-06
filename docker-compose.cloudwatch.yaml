@@ -1,0 +1,20 @@
+# 只給 EC2 用：把 App 的日誌送到 CloudWatch Logs，容器重建或主機壞掉時日誌還在。
+# 啟用方式：EC2 的 .env 加上 COMPOSE_FILE=docker-compose.yaml:docker-compose.cloudwatch.yaml
+# 本機沒有設這個變數，不受影響。
+#
+# 啟用前要先在 AWS 做好（沒做好容器會啟動失敗）：
+#   1. 建 log group /picshare/app（東京），設定保存期限
+#   2. EC2 的 IAM Role 給這個 log group 的 logs:CreateLogStream 與 logs:PutLogEvents
+#
+# cloudflared 的日誌刻意留在主機上：它出錯時可能記下完整網址（例如帶 token 的重設密碼連結）
+services:
+  app:
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ap-northeast-1
+        awslogs-group: /picshare/app
+        awslogs-stream: app
+        # CloudWatch 暫時連不上時，日誌先放在記憶體，不讓 App 卡住（緩衝滿了會丟掉舊的）
+        mode: non-blocking
+        max-buffer-size: 4m
