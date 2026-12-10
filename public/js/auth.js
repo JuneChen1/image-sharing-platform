@@ -37,6 +37,14 @@
     }
   }
 
+  // 只在本機看 exp 判斷 token 還能不能用，不驗證簽章（真正的驗證在後端）。
+  // 壞掉、解不開的 token 也算不能用；沒有 exp 的交給後端判斷。
+  function isTokenUsable() {
+    const payload = decodeTokenPayload();
+    if (!payload) return false;
+    return typeof payload.exp !== 'number' || payload.exp * 1000 > Date.now();
+  }
+
   function getUserId() {
     return decodeTokenPayload()?.id ?? null;
   }
@@ -73,6 +81,11 @@
     const token = getToken();
     return token ? { Authorization: `Bearer ${token}` } : {};
   }
+
+  // 載入頁面時，過期的 token 直接清掉。
+  // 登入狀態是看 localStorage 有沒有 token，如果留著過期的，畫面會一直顯示已登入、也能打開分享視窗，
+  // 要到第一次呼叫需要登入的 API 才被後端回 401 踢去登入頁，使用者填到一半的表單就整個沒了
+  if (getToken() && !isTokenUsable()) clearSession();
 
   // 在這裡統一攔截 fetch 的「登入狀態失效」回應，各頁就不必各自處理。
   // 沒登入時不攔截：停權帳號直接在登入頁登入的 403，照原本由登入頁顯示錯誤。

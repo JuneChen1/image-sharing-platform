@@ -3,7 +3,19 @@
 // 登入成功後的導向、被停權或 401 時（都已先清掉 session）的流程不受影響。
 (function () {
   // 與 auth.js 的 TOKEN_KEY 一致
-  if (!localStorage.getItem('picshare_token')) return;
+  const token = localStorage.getItem('picshare_token');
+  if (!token) return;
+
+  // 過期或壞掉的 token 視為沒登入（auth.js 載入時會清掉），否則過期的人直接開登入頁會被彈回首頁
+  try {
+    const payload = JSON.parse(
+      atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))
+    );
+    if (typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now())
+      return;
+  } catch (error) {
+    return;
+  }
 
   window.location.replace('/');
 })();
