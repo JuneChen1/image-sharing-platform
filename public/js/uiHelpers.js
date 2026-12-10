@@ -5,11 +5,14 @@ const ALERT_ICON_PATHS = {
   success:
     '<path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>',
   danger:
-    '<path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/>'
+    '<path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/>',
+  // 處理中（「登入中…」「儲存中…」）：轉圈圈
+  secondary:
+    '<path d="M8 1a7 7 0 1 0 7 7h-2a5 5 0 1 1-5-5z"><animateTransform attributeName="transform" type="rotate" from="0 8 8" to="360 8 8" dur="0.9s" repeatCount="indefinite"/></path>'
 };
 
-// 提示卡片（icon + 彩色卡片）。標記需要有 #<prefix>-alert、#<prefix>-alert-icon、
-// #<prefix>-alert-message，以及卡片裡的 .btn-close。
+// 提示卡片（白底卡片 + 圓形 icon，樣式在 style.css 的 .app-alert）。
+// 標記需要有 #<prefix>-alert、#<prefix>-alert-icon、#<prefix>-alert-message，以及卡片裡的 .btn-close。
 // 間距可由標記上的 data-alert-spacing 指定（例如放在送出鈕上方的提示要 mb-0），沒有就用 defaultSpacing
 function createAlert(prefix, defaultSpacing = 'mb-3') {
   const el = document.getElementById(`${prefix}-alert`);
@@ -26,7 +29,7 @@ function createAlert(prefix, defaultSpacing = 'mb-3') {
     show(message, type = 'danger') {
       iconEl.innerHTML = ALERT_ICON_PATHS[type] || '';
       messageEl.textContent = message;
-      el.className = `alert alert-dismissible d-flex align-items-center ${el.dataset.alertSpacing || defaultSpacing} alert-${type}`;
+      el.className = `alert app-alert alert-dismissible d-flex align-items-center ${el.dataset.alertSpacing || defaultSpacing} alert-${type}`;
     },
     hide
   };
