@@ -607,62 +607,13 @@
   // 切到這個頁籤時重新載入（別的地方可能剛處理過，例如照片管理的強制刪除）
   tabReportsBtn.addEventListener('click', () => fetchAndRenderReports(currentReportsPage, true));
 
-  // ---------- Unsplash quota ----------
-  const unsplashQuotaEl = document.getElementById('unsplash-quota');
-  const QUOTA_LOW_THRESHOLD = 10;
-  let lastQuota = null;
-
-  function renderUnsplashQuota() {
-    if (!lastQuota) {
-      unsplashQuotaEl.textContent = '';
-      return;
-    }
-
-    const { limit, remaining, checkedAt } = lastQuota;
-    // 伺服器重啟後在還沒呼叫過 Unsplash 前，三個欄位都是 null
-    if (limit === null || remaining === null) {
-      unsplashQuotaEl.textContent = i18n.t('admin.quotaUnknown');
-      unsplashQuotaEl.title = i18n.t('admin.quotaUnknownTitle');
-      unsplashQuotaEl.classList.add('text-muted');
-      unsplashQuotaEl.classList.remove('text-danger');
-      return;
-    }
-
-    const locale = i18n.getLang() === 'zh' ? 'zh-Hant' : 'en-US';
-    unsplashQuotaEl.textContent = i18n.t('admin.quota', { remaining, limit });
-    unsplashQuotaEl.title = i18n.t('admin.quotaTitle', {
-      time: new Date(checkedAt).toLocaleString(locale)
-    });
-    const isLow = remaining <= QUOTA_LOW_THRESHOLD;
-    unsplashQuotaEl.classList.toggle('text-danger', isLow);
-    unsplashQuotaEl.classList.toggle('text-muted', !isLow);
-  }
-
-  async function loadUnsplashQuota() {
-    try {
-      const response = await fetch('/api/v1/admin/unsplash-quota', {
-        headers: window.auth.getAuthHeader()
-      });
-      if (!response.ok) return;
-      const body = await response.json();
-      lastQuota = body.data;
-      renderUnsplashQuota();
-    } catch (error) {
-      // 額度只是參考資訊，載入失敗就不顯示，不打擾管理員
-    }
-  }
-
-  tabPhotosBtn.addEventListener('click', loadUnsplashQuota);
-
   // ---------- Init ----------
   document.addEventListener('langchange', () => {
     fetchAndRenderUsers(currentUsersPage, true);
     fetchAndRenderPhotos(currentPhotosPage, true);
     fetchAndRenderReports(currentReportsPage, true);
-    renderUnsplashQuota();
   });
 
-  loadUnsplashQuota();
   await fetchAndRenderUsers(1);
   await loadCategoryFilter();
   await fetchAndRenderPhotos(1);
