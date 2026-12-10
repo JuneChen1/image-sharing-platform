@@ -1727,3 +1727,61 @@ html:not([lang="en"]) .lang-en {
 .btn-close.btn-close-sm {
   font-size: 0.6rem;
 }
+
+/* ---------- 提示卡片（createAlert 產生，成功／失敗／處理中共用） ---------- */
+/* 圓角卡片，左邊是圓形圖示，右邊是訊息與關閉鈕；框與圖示用狀態的顏色，底色只有極淡的一層 */
+.alert.app-alert {
+  --bs-alert-bg: color-mix(in srgb, var(--app-alert-accent) 5%, #fff);
+  --bs-alert-color: var(--bs-body-color);
+  --bs-alert-border-color: color-mix(in srgb, var(--app-alert-accent) 55%, #fff);
+  --bs-alert-border-radius: 0.75rem;
+  --bs-alert-padding-x: 0.875rem;
+  --bs-alert-padding-y: 0.75rem;
+  gap: 0.75rem;
+  /* Bootstrap 的 .alert-dismissible 為了絕對定位的關閉鈕留了 3rem，這裡關閉鈕在版面裡，不需要 */
+  padding-right: 0.5rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.alert.app-alert > svg {
+  box-sizing: border-box;
+  /* 標記上的 me-2 用 !important，改由 gap 控制間距 */
+  margin-right: 0 !important;
+  width: 2rem;
+  height: 2rem;
+  padding: 0.5rem;
+  border-radius: 50%;
+  background: var(--app-alert-icon-bg);
+  color: var(--app-alert-icon-color);
+}
+
+.alert.app-alert.alert-danger {
+  --app-alert-accent: var(--bs-danger);
+  --app-alert-icon-bg: var(--bs-danger-bg-subtle);
+  --app-alert-icon-color: var(--bs-danger-text-emphasis);
+}
+
+.alert.app-alert.alert-success {
+  --app-alert-accent: var(--bs-success);
+  --app-alert-icon-bg: var(--bs-success-bg-subtle);
+  --app-alert-icon-color: var(--bs-success-text-emphasis);
+}
+
+.alert.app-alert.alert-secondary {
+  --app-alert-accent: var(--bs-secondary);
+  --app-alert-icon-bg: var(--bs-secondary-bg-subtle);
+  --app-alert-icon-color: var(--bs-secondary-text-emphasis);
+}
+
+.alert.app-alert .btn-close {
+  position: static;
+  flex-shrink: 0;
+  padding: 0.5rem;
+  font-size: 0.65rem;
+  opacity: 0.4;
+}
+
+.alert.app-alert .btn-close:hover {
+  opacity: 0.8;
+}
