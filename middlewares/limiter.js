@@ -97,10 +97,30 @@ const passwordResetLimiter = createAuthLimiter({
   limit: 5
 });
 
+// 寄刪除帳號確認信：每個 IP 每小時最多 5 封（含失敗的），避免被拿來洗使用者的信箱或寄信額度
+const deleteRequestLimiter = createAuthLimiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 5
+});
+
 const accountLimiter = createAuthLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 10,
   skipSuccessfulRequests: true
+});
+
+// Google 登入是整頁跳轉，被限流時回 JSON 會讓使用者看到一頁原始文字，所以改成轉回登入頁並帶錯誤碼。
+// 開始與回呼兩條路由共用這個計數器（一次登入各算一次）。
+// 上限可以用 GOOGLE_AUTH_REQUESTS_PER_15_MIN 調整（測試要連續登入很多次時用），預設 20
+const googleAuthLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: getPositiveIntEnv('GOOGLE_AUTH_REQUESTS_PER_15_MIN', 20),
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  ipv6Subnet: 56,
+  handler: (req, res) => {
+    res.redirect('/auth.html?google_error=TOO_MANY_ATTEMPTS');
+  }
 });
 
 module.exports = {
@@ -112,5 +132,7 @@ module.exports = {
   loginLimiter,
   registerLimiter,
   passwordResetLimiter,
-  accountLimiter
+  accountLimiter,
+  deleteRequestLimiter,
+  googleAuthLimiter
 };

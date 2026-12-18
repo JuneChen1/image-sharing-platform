@@ -78,7 +78,8 @@ const login = async (req, res, next) => {
     const user = await userRepo.findOneBy({
       email: email.trim().toLowerCase()
     });
-    if (!user) return next(appError('INVALID_CREDENTIALS'));
+    // 只用 Google 註冊的帳號沒有密碼：和「使用者不存在」回一樣的錯誤，不透露這個 Email 的註冊方式
+    if (!user || !user.password) return next(appError('INVALID_CREDENTIALS'));
 
     const isMach = await bcrypt.compare(password, user.password);
     if (!isMach) return next(appError('INVALID_CREDENTIALS'));
@@ -117,7 +118,9 @@ const forgotPassword = async (req, res, next) => {
       email: email.trim().toLowerCase()
     });
 
-    if (user) {
+    // 只用 Google 註冊的帳號沒有密碼，不能用「忘記密碼」替自己加上密碼（第一版 Google 帳號只用 Google 登入）；
+    // 回應和一般情況一模一樣，不透露這個 Email 的註冊方式
+    if (user && user.password) {
       const resetToken = jwt.sign(
         { id: user.id, purpose: 'reset-password' },
         getResetPasswordSecret(),
@@ -166,7 +169,7 @@ const resetPassword = async (req, res, next) => {
 
     const userRepo = dataSource.getRepository('Users');
     const user = await userRepo.findOneBy({ id: decoded.id });
-    if (!user) return next(appError('RESET_LINK_INVALID'));
+    if (!user || !user.password) return next(appError('RESET_LINK_INVALID'));
 
     const updatedAtSeconds = Math.floor(
       new Date(user.updated_at).getTime() / 1000

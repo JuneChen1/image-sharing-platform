@@ -6,6 +6,23 @@
     return;
   }
 
+  // 沒有密碼的帳號（Google 註冊）沒有可以修改的密碼，直接回個人資料頁；
+  // 查不到（例如網路問題）就維持原樣，真正的把關在後端
+  try {
+    const meResponse = await fetch('/api/v1/users/me', {
+      headers: window.auth.getAuthHeader()
+    });
+    if (meResponse.ok) {
+      const me = await meResponse.json();
+      if (me.data?.user?.has_password === false) {
+        window.location.replace('/profile.html');
+        return;
+      }
+    }
+  } catch (error) {
+    // 忽略
+  }
+
   const changePasswordForm = document.getElementById('change-password-form');
   const oldPasswordInput = document.getElementById('old-password');
   const newPasswordInput = document.getElementById('new-password');
