@@ -34,12 +34,12 @@ module.exports = {
   RESET_LINK_INVALID: { status: 400, message: '重設連結無效或已過期' },
   PASSWORD_NOT_SET: {
     status: 400,
-    message: '這個帳號用 Google 登入，沒有設定密碼，無法修改密碼'
+    message: '此帳號使用 Google 登入，未設定密碼，無法修改密碼。'
   },
   DELETE_LINK_INVALID: { status: 400, message: '確認連結無效或已過期' },
   DELETE_REQUIRES_PASSWORD: {
     status: 400,
-    message: '這個帳號請輸入密碼來確認刪除'
+    message: '請輸入密碼以確認刪除帳號'
   },
 
   // Google 登入（網頁跳轉流程，錯誤碼會放在登入頁網址的 google_error 參數裡，由前端依字典顯示）
@@ -52,7 +52,7 @@ module.exports = {
   },
   GOOGLE_EMAIL_EXISTS: {
     status: 409,
-    message: '這個 Email 已用密碼註冊，請改用 Email 與密碼登入'
+    message: '此 Email 已使用密碼註冊，請改用密碼登入'
   },
 
   // 登入狀態與權限
@@ -124,7 +124,7 @@ module.exports = {
   },
 
   // 系統
-  MAIL_SEND_FAILED: { status: 502, message: '寄信失敗，請稍後再試' },
+  MAIL_SEND_FAILED: { status: 502, message: '確認信寄送失敗，請稍後再試' },
   TOO_MANY_REQUESTS: { status: 429, message: '請求過於頻繁，請稍後再試' },
   TOO_MANY_ATTEMPTS: { status: 429, message: '嘗試次數過多，請稍後再試' },
   SERVER_ERROR: { status: 500, message: '伺服器發生錯誤，請稍後再試' }
