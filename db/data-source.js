@@ -8,6 +8,7 @@ const Collections = require('../entities/collections');
 const Favorites = require('../entities/favorites');
 const DeletedSharedPhotos = require('../entities/deleted_shared_photos');
 const PhotoReports = require('../entities/photo_reports');
+const UserIdentities = require('../entities/user_identities');
 
 const dataSource = new DataSource({
   type: 'postgres',
@@ -24,7 +25,8 @@ const dataSource = new DataSource({
     Collections,
     Favorites,
     DeletedSharedPhotos,
-    PhotoReports
+    PhotoReports,
+    UserIdentities
   ],
   migrations: ['db/migrations/*.js']
 });

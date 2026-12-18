@@ -21,10 +21,18 @@ module.exports = new EntitySchema({
       unique: true,
       nullable: false
     },
+    // 只用第三方登入（如 Google）註冊的使用者沒有密碼，所以可以是 NULL
     password: {
       type: 'varchar',
       length: 100,
-      nullable: false
+      nullable: true
+    },
+    // 註冊方式：password（Email + 密碼）或 google
+    signup_method: {
+      type: 'varchar',
+      length: 20,
+      nullable: false,
+      default: 'password'
     },
     role: {
       type: 'varchar',
@@ -44,5 +52,11 @@ module.exports = new EntitySchema({
       type: 'boolean',
       default: false
     }
-  }
+  },
+  checks: [
+    {
+      name: 'CHK_users_signup_method',
+      expression: `"signup_method" IN ('password', 'google')`
+    }
+  ]
 });
