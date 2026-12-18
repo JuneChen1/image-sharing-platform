@@ -1785,3 +1785,27 @@ html:not([lang="en"]) .lang-en {
 .alert.app-alert .btn-close:hover {
   opacity: 0.8;
 }
+
+/* 登入／註冊頁的「或」分隔線與 Google 按鈕 */
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 16px;
+  color: var(--bs-secondary-color);
+  font-size: 0.875rem;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.google-login-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}

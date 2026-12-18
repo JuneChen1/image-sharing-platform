@@ -61,8 +61,7 @@
   // 登入後要回去的頁面：只接受站內路徑，避免被導去外部網站（open redirect）。
   // 不能只比對開頭字元：瀏覽器解析網址時會刪掉 Tab／換行（例如 "/\t/evil.com" 會變成 "//evil.com"），
   // 所以改用 URL 解析後比對 origin，並回傳解析後的路徑
-  function getRedirectTarget() {
-    const target = params.get('redirect');
+  function normalizeRedirect(target) {
     if (!target) return '/';
 
     try {
@@ -73,6 +72,66 @@
     } catch (error) {
       return '/';
     }
+  }
+
+  function getRedirectTarget() {
+    return normalizeRedirect(params.get('redirect'));
+  }
+
+  // ---- Google 登入 ----
+  // 整個流程是整頁跳轉：按下按鈕 → 伺服器 → Google → 伺服器 → 轉回這一頁。
+  // 轉回來時，成功會在網址 # 後面帶 google_token 與 google_name，失敗會在網址帶 ?google_error=錯誤碼。
+  // 登入後要回去的頁面在跳轉前先存進 sessionStorage（轉回來的網址已經沒有 redirect 參數了）
+  const GOOGLE_REDIRECT_KEY = 'picshare_google_redirect';
+
+  document.querySelectorAll('[data-google-block] a').forEach((link) => {
+    link.addEventListener('click', () => {
+      sessionStorage.setItem(GOOGLE_REDIRECT_KEY, getRedirectTarget());
+    });
+  });
+
+  // 伺服器有設定 Google 登入才顯示按鈕；查不到（網路問題）就維持隱藏，帳號密碼登入照常使用
+  fetch('/api/v1/auth/providers')
+    .then((response) => (response.ok ? response.json() : null))
+    .then((body) => {
+      if (!body?.data?.google) return;
+      document.querySelectorAll('[data-google-block]').forEach((block) => {
+        block.classList.remove('d-none');
+      });
+    })
+    .catch(() => {});
+
+  const hashParams = new URLSearchParams(window.location.hash.slice(1));
+  const googleToken = hashParams.get('google_token');
+  const googleName = hashParams.get('google_name');
+  const googleError = params.get('google_error');
+
+  // 不論成功或失敗，都先把 token 與錯誤碼從網址上拿掉，重新整理或複製網址時不會帶著
+  if (googleToken || googleName || googleError) {
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.hash = '';
+    cleanUrl.searchParams.delete('google_error');
+    window.history.replaceState(null, '', cleanUrl);
+  }
+
+  if (googleToken) {
+    // 只收長得像 JWT 的字串；不是的就當成登入失敗
+    if (/^[\w-]+\.[\w-]+\.[\w-]+$/.test(googleToken)) {
+      window.auth.setSession(googleToken, googleName || '');
+      const target = normalizeRedirect(
+        sessionStorage.getItem(GOOGLE_REDIRECT_KEY)
+      );
+      sessionStorage.removeItem(GOOGLE_REDIRECT_KEY);
+      window.location.replace(target);
+      return;
+    }
+    loginAlert.show(i18n.t('error.GOOGLE_LOGIN_FAILED'));
+  } else if (googleError) {
+    sessionStorage.removeItem(GOOGLE_REDIRECT_KEY);
+    // 認得的錯誤碼用字典顯示；不認得的（例如網址被亂改）一律當成登入失敗
+    loginAlert.show(
+      i18n.apiMessage({ code: googleError }, 'error.GOOGLE_LOGIN_FAILED')
+    );
   }
 
   // 瀏覽器原生驗證（必填、Email 格式）擋下送出時不會觸發 submit，上一次的提示會一直留著，
