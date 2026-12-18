@@ -80,12 +80,12 @@ const googleCallback = async (req, res, next) => {
   const savedState = googleAuth.readCookie(req, googleAuth.STATE_COOKIE);
   res.clearCookie(googleAuth.STATE_COOKIE, googleAuth.getStateCookieOptions());
 
-  const { code, state, error } = req.query;
+  const { code, state, error: oauthError } = req.query;
 
-  if (typeof error === 'string')
+  if (typeof oauthError === 'string')
     return redirectWithError(
       res,
-      error === 'access_denied'
+      oauthError === 'access_denied'
         ? 'GOOGLE_LOGIN_CANCELLED'
         : 'GOOGLE_LOGIN_FAILED'
     );
