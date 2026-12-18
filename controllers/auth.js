@@ -78,7 +78,8 @@ const login = async (req, res, next) => {
     const user = await userRepo.findOneBy({
       email: email.trim().toLowerCase()
     });
-    if (!user) return next(appError('INVALID_CREDENTIALS'));
+    // 只用 Google 註冊的帳號沒有密碼：和「使用者不存在」回一樣的錯誤，不透露這個 Email 的註冊方式
+    if (!user || !user.password) return next(appError('INVALID_CREDENTIALS'));
 
     const isMach = await bcrypt.compare(password, user.password);
     if (!isMach) return next(appError('INVALID_CREDENTIALS'));

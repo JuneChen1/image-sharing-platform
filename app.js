@@ -21,6 +21,19 @@ async function main() {
     process.exit(1);
   }
 
+  const googleAuth = require('./utils/googleAuth');
+  if (googleAuth.isGoogleAuthEnabled()) {
+    // 回呼網址必須和 Google Cloud Console 登記的一字不差，啟動時印出來方便對照
+    console.log(`Google 登入：已啟用，回呼網址 ${googleAuth.getRedirectUri()}`);
+  } else if (
+    process.env.GOOGLE_AUTH_CLIENT_ID ||
+    process.env.GOOGLE_AUTH_CLIENT_SECRET
+  ) {
+    console.warn(
+      'Google 登入：未啟用，GOOGLE_AUTH_CLIENT_ID、GOOGLE_AUTH_CLIENT_SECRET 與 FRONTEND_URL 都要設定'
+    );
+  }
+
   const express = require('express');
   const cors = require('cors');
   const { globalLimiter } = require('./middlewares/limiter');

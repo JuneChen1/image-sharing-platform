@@ -33,6 +33,19 @@ module.exports = {
   PASSWORD_WRONG: { status: 400, message: '密碼錯誤' },
   RESET_LINK_INVALID: { status: 400, message: '重設連結無效或已過期' },
 
+  // Google 登入（網頁跳轉流程，錯誤碼會放在登入頁網址的 google_error 參數裡，由前端依字典顯示）
+  GOOGLE_LOGIN_DISABLED: { status: 503, message: '目前沒有開放 Google 登入' },
+  GOOGLE_LOGIN_FAILED: { status: 400, message: 'Google 登入失敗，請再試一次' },
+  GOOGLE_LOGIN_CANCELLED: { status: 400, message: '你已取消 Google 登入' },
+  GOOGLE_EMAIL_NOT_VERIFIED: {
+    status: 403,
+    message: '你的 Google 帳號 Email 尚未驗證，無法登入'
+  },
+  GOOGLE_EMAIL_EXISTS: {
+    status: 409,
+    message: '這個 Email 已用密碼註冊，請改用 Email 與密碼登入'
+  },
+
   // 登入狀態與權限
   UNAUTHORIZED: { status: 401, message: '請先登入' },
   TOKEN_INVALID: { status: 401, message: '無效的 token' },
