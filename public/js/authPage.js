@@ -114,14 +114,19 @@
     window.history.replaceState(null, '', cleanUrl);
   }
 
+  // 只有「這個分頁剛按過 Google 按鈕」才收 token（sessionStorage 每個分頁各自獨立，且只用一次）。
+  // 否則別人可以做一個帶著他自己 token 的連結，讓受害者被登入成攻擊者的帳號（login CSRF）
+  const pendingGoogleRedirect = sessionStorage.getItem(GOOGLE_REDIRECT_KEY);
+  if (googleToken) sessionStorage.removeItem(GOOGLE_REDIRECT_KEY);
+
   if (googleToken) {
-    // 只收長得像 JWT 的字串；不是的就當成登入失敗
-    if (/^[\w-]+\.[\w-]+\.[\w-]+$/.test(googleToken)) {
+    // 只收長得像 JWT 的字串，且必須是這個分頁自己發起的登入；不是的就當成登入失敗
+    if (
+      pendingGoogleRedirect !== null &&
+      /^[\w-]+\.[\w-]+\.[\w-]+$/.test(googleToken)
+    ) {
       window.auth.setSession(googleToken, googleName || '');
-      const target = normalizeRedirect(
-        sessionStorage.getItem(GOOGLE_REDIRECT_KEY)
-      );
-      sessionStorage.removeItem(GOOGLE_REDIRECT_KEY);
+      const target = normalizeRedirect(pendingGoogleRedirect);
       window.location.replace(target);
       return;
     }
