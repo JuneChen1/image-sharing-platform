@@ -57,7 +57,9 @@
           <button type="button" class="btn-close" aria-label="關閉" data-i18n-aria-label="common.close"></button>
         </div>
         <button type="submit" id="profile-save-btn" class="btn btn-dark w-100 mb-3" data-i18n="profile.save">儲存變更</button>
-        <a href="/change-password.html" class="btn btn-outline-dark w-100" data-i18n="profile.changePassword">修改密碼</a>
+        <a href="/change-password.html" id="change-password-link" class="btn btn-outline-dark w-100" data-i18n="profile.changePassword">修改密碼</a>
+        <!-- 沒有密碼的帳號（Google 註冊）：上面的按鈕會被停用，改顯示這段說明 -->
+        <p id="no-password-note" class="text-muted small mt-2 mb-0 d-none" data-i18n="profile.noPasswordNote">這個帳號用 Google 登入，沒有設定密碼，所以不能修改密碼。</p>
       </form>
 
       <hr class="my-4" />
@@ -83,8 +85,13 @@
         </div>
         <form id="delete-account-form" novalidate>
           <div class="modal-body">
-            <label for="delete-account-password" class="form-label" data-i18n="profile.confirmPassword">請輸入密碼以確認</label>
-            <input type="password" id="delete-account-password" class="form-control" autocomplete="current-password" required />
+            <div id="delete-password-group">
+              <label for="delete-account-password" class="form-label" data-i18n="profile.confirmPassword">請輸入密碼以確認</label>
+              <input type="password" id="delete-account-password" class="form-control" autocomplete="current-password" required />
+            </div>
+            <!-- 沒有密碼的帳號（Google 註冊）：先寄確認信（說明），點信中的連結回來後才能按「確認刪除」 -->
+            <p id="delete-mail-info" class="mb-0 d-none" data-i18n="profile.deleteMailInfo">這個帳號用 Google 登入，沒有密碼可以確認。我們會寄一封確認信到你的 Email，請在 15 分鐘內點信中的連結，再按「確認刪除」，帳號才會刪除。</p>
+            <p id="delete-mail-confirm" class="mb-0 d-none" data-i18n="profile.deleteMailConfirm">請按下「確認刪除」，你的帳號與所有資料將被永久刪除。</p>
             <div id="delete-account-alert" class="alert d-none alert-dismissible d-flex align-items-center mt-3 mb-0" role="alert">
               <svg id="delete-account-alert-icon" width="16" height="16" fill="currentColor" class="flex-shrink-0 me-2" viewBox="0 0 16 16" role="img" aria-hidden="true"></svg>
               <div id="delete-account-alert-message" class="flex-grow-1"></div>
@@ -93,7 +100,8 @@
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-i18n="common.cancel">取消</button>
-            <button type="submit" class="btn btn-danger" data-i18n="common.confirmDelete">確認刪除</button>
+            <button type="submit" id="delete-confirm-btn" class="btn btn-danger" data-i18n="common.confirmDelete">確認刪除</button>
+            <button type="submit" id="delete-send-btn" class="btn btn-danger d-none" data-i18n="profile.deleteSendMail">寄送確認信</button>
           </div>
         </form>
       </div>
