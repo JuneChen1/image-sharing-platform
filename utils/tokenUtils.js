@@ -20,4 +20,40 @@ function signAuthToken({ id, role, password }) {
   );
 }
 
-module.exports = { getPasswordVersion, signAuthToken };
+// 刪除帳號的確認連結（寄到使用者信箱）：沒有密碼的帳號沒辦法用密碼確認，改成證明「能收這個信箱的信」。
+// 簽章密鑰和登入、重設密碼的都不同（用途不同的 token 不能互相拿來用），15 分鐘內有效
+const DELETE_ACCOUNT_PURPOSE = 'delete-account';
+
+function getDeleteAccountSecret() {
+  return crypto
+    .createHash('sha256')
+    .update(`${process.env.JWT_SECRET}:${DELETE_ACCOUNT_PURPOSE}`)
+    .digest('hex');
+}
+
+function signDeleteAccountToken(userId) {
+  return jwt.sign(
+    { id: userId, purpose: DELETE_ACCOUNT_PURPOSE },
+    getDeleteAccountSecret(),
+    { expiresIn: '15m' }
+  );
+}
+
+// token 必須有效、沒過期，而且是「這個使用者」的刪除確認（不能拿別人的連結刪自己的帳號）
+function isValidDeleteAccountToken(token, userId) {
+  if (typeof token !== 'string') return false;
+
+  try {
+    const decoded = jwt.verify(token, getDeleteAccountSecret());
+    return decoded.purpose === DELETE_ACCOUNT_PURPOSE && decoded.id === userId;
+  } catch {
+    return false;
+  }
+}
+
+module.exports = {
+  getPasswordVersion,
+  signAuthToken,
+  signDeleteAccountToken,
+  isValidDeleteAccountToken
+};

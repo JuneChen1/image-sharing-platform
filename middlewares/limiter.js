@@ -97,6 +97,12 @@ const passwordResetLimiter = createAuthLimiter({
   limit: 5
 });
 
+// 寄刪除帳號確認信：每個 IP 每小時最多 5 封（含失敗的），避免被拿來洗使用者的信箱或寄信額度
+const deleteRequestLimiter = createAuthLimiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 5
+});
+
 const accountLimiter = createAuthLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 10,
@@ -127,5 +133,6 @@ module.exports = {
   registerLimiter,
   passwordResetLimiter,
   accountLimiter,
+  deleteRequestLimiter,
   googleAuthLimiter
 };

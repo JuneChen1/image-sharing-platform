@@ -2,13 +2,20 @@ const bcrypt = require('bcrypt');
 const { In } = require('typeorm');
 const {
   isSafeText,
+  isValidString,
   isValidPassword,
   isValidUUID,
   isPositiveInteger
 } = require('../utils/validUtils');
 const { nameMaxLength } = require('../config/constants');
 const appError = require('../utils/appError');
-const { signAuthToken } = require('../utils/tokenUtils');
+const {
+  signAuthToken,
+  signDeleteAccountToken,
+  isValidDeleteAccountToken
+} = require('../utils/tokenUtils');
+const { sendDeleteAccountEmail } = require('../utils/mailer');
+const { toSafeLog } = require('../utils/safeLog');
 const {
   attachCategories,
   attachFavoritesCount,
@@ -20,12 +27,13 @@ const { dataSource } = require('../db/data-source');
 const userController = {
   getMe(req, res, next) {
     try {
-      const { id, name, email, role } = req.user;
+      const { id, name, email, role, password } = req.user;
 
       res.status(200).json({
         status: 'success',
         data: {
-          user: { id, name, email, role }
+          // has_password：前端用來判斷能不能修改密碼、刪除帳號要用什麼確認（只回布林值，不回雜湊）
+          user: { id, name, email, role, has_password: Boolean(password) }
         }
       });
     } catch (error) {
@@ -67,6 +75,9 @@ const userController = {
 
   async updatePassword(req, res, next) {
     try {
+      // 只用 Google 註冊的帳號沒有密碼，沒有「舊密碼」可以比對
+      if (!req.user.password) return next(appError('PASSWORD_NOT_SET'));
+
       const { old_password, new_password, confirm_password } = req.body;
 
       if (
@@ -100,17 +111,62 @@ const userController = {
       next(error);
     }
   },
+  // 第三方登入方式要刪除帳號：寄一封確認信到信箱，點信裡的連結並按「確認刪除」才會真的刪。
+  // 這一步只寄信，不刪任何東西。連結用 # 帶 token（瀏覽器不會把 # 後面的內容送給伺服器，也不會進日誌）
+  async requestDeleteAccount(req, res, next) {
+    try {
+      if (req.user.role === 'ADMIN')
+        return next(appError('CANNOT_DELETE_ADMIN'));
+
+      // 有密碼的帳號用密碼確認，不需要寄信
+      if (req.user.password) return next(appError('DELETE_REQUIRES_PASSWORD'));
+
+      // 連結要靠 FRONTEND_URL 組出來；沒設定就沒辦法寄出有用的信
+      if (!process.env.FRONTEND_URL) {
+        console.error('寄送刪除帳號確認信失敗：FRONTEND_URL 未設定');
+        return next(appError('MAIL_SEND_FAILED'));
+      }
+
+      const baseUrl = process.env.FRONTEND_URL.replace(/\/+$/, '');
+      const token = signDeleteAccountToken(req.user.id);
+      const confirmUrl = `${baseUrl}/profile.html#delete_token=${token}`;
+
+      try {
+        await sendDeleteAccountEmail(req.user.email, confirmUrl);
+      } catch (mailError) {
+        console.error('寄送刪除帳號確認信失敗：', toSafeLog(mailError));
+        return next(appError('MAIL_SEND_FAILED'));
+      }
+
+      res.status(200).json({
+        status: 'success',
+        message: '確認信已寄出，請到信箱收信'
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+
   async deleteMe(req, res, next) {
     try {
       if (req.user.role === 'ADMIN')
         return next(appError('CANNOT_DELETE_ADMIN'));
 
-      const { password } = req.body;
+      const { password, delete_token } = req.body;
 
-      if (!isValidPassword(password)) return next(appError('INVALID_FIELDS'));
+      if (req.user.password) {
+        if (!isValidPassword(password)) return next(appError('INVALID_FIELDS'));
 
-      const isMatch = await bcrypt.compare(password, req.user.password);
-      if (!isMatch) return next(appError('PASSWORD_WRONG'));
+        const isMatch = await bcrypt.compare(password, req.user.password);
+        if (!isMatch) return next(appError('PASSWORD_WRONG'));
+      } else {
+        // 第三方登入的帳號：用寄到自己信箱的確認連結裡的 token 確認（見 requestDeleteAccount）
+        if (!isValidString(delete_token))
+          return next(appError('INVALID_FIELDS'));
+
+        if (!isValidDeleteAccountToken(delete_token, req.user.id))
+          return next(appError('DELETE_LINK_INVALID'));
+      }
 
       const userId = req.user.id;
 

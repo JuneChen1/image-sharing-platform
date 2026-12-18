@@ -1,11 +1,14 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
+const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
 const { setup, assertApiError } = require('../helpers/context');
 const { startServer } = require('../helpers/server');
 const { createClient } = require('../helpers/client');
 const { PASSWORD } = require('../helpers/factories');
 const { makeCode } = require('../helpers/fakeGoogle');
+const { startFakeSmtp } = require('../helpers/fakeSmtp');
 const { ROOT } = require('../helpers/env');
 
 const CLIENT_ID = 'test-client-id.apps.googleusercontent.com';
@@ -29,11 +32,16 @@ function profileOf(overrides = {}) {
 
 describe('Google 登入', () => {
   let ctx;
+  let smtp;
 
   before(async () => {
-    ctx = await setup({ env: GOOGLE_ENV });
+    smtp = await startFakeSmtp();
+    ctx = await setup({ env: { ...GOOGLE_ENV, MAIL_HOST: '127.0.0.1', MAIL_PORT: String(smtp.port) } });
   });
-  after(() => ctx.teardown());
+  after(async () => {
+    await ctx.teardown();
+    await smtp.stop();
+  });
 
   // 這兩條是瀏覽器整頁跳轉用的路由，要看 302 與 Location，所以不跟著轉址
   const getRaw = (urlPath, { cookie } = {}) =>
@@ -265,6 +273,162 @@ describe('Google 登入', () => {
       const profile = profileOf();
       await callback({ profile });
       assertApiError(await ctx.api.post('/api/v1/auth/login', { json: { email: profile.email, password: PASSWORD } }), 400, 'INVALID_CREDENTIALS');
+    });
+
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    // 用 Google 登入並回傳 token 與使用者資料
+    async function googleLogin(overrides) {
+      const profile = profileOf(overrides);
+      const token = loginResult(await callback({ profile })).hash.get('google_token');
+      const me = (await ctx.api.get('/api/v1/users/me', { token })).body.data.user;
+      return { profile, token, me };
+    }
+
+    it('GET /users/me 的 has_password：Google 註冊是 false，密碼註冊是 true，而且不會回傳密碼', async () => {
+      const { me } = await googleLogin();
+      assert.equal(me.has_password, false);
+      assert.equal('password' in me, false);
+
+      const user = await ctx.f.createUser();
+      const token = await ctx.login(user);
+      const res = await ctx.api.get('/api/v1/users/me', { token });
+      assert.equal(res.body.data.user.has_password, true);
+      assert.equal('password' in res.body.data.user, false);
+    });
+
+    it('修改密碼：沒有密碼的帳號 → 400 PASSWORD_NOT_SET，而且密碼仍是空的', async () => {
+      const { token, me } = await googleLogin();
+      const res = await ctx.api.patch('/api/v1/users/me/password', {
+        token,
+        json: { old_password: PASSWORD, new_password: 'NewPass1234', confirm_password: 'NewPass1234' }
+      });
+      assertApiError(res, 400, 'PASSWORD_NOT_SET');
+      const { rows } = await ctx.db.query('SELECT password FROM users WHERE id = $1', [me.id]);
+      assert.equal(rows[0].password, null);
+    });
+
+    it('忘記密碼：密碼註冊的帳號會收到重設信；Google 帳號不寄信，回應卻一模一樣', async () => {
+      const passwordUser = await ctx.f.createUser();
+      const first = await ctx.api.post('/api/v1/auth/forgot-password', { json: { email: passwordUser.email } });
+      for (let i = 0; i < 40 && smtp.sentTo(passwordUser.email).length === 0; i++) await sleep(100);
+      assert.equal(smtp.sentTo(passwordUser.email).length, 1, '密碼註冊的帳號應該收到重設信（確認測試方法有效）');
+
+      const { profile } = await googleLogin();
+      const second = await ctx.api.post('/api/v1/auth/forgot-password', { json: { email: profile.email } });
+      await sleep(1000);
+      assert.equal(smtp.sentTo(profile.email).length, 0, 'Google 帳號不應該收到重設信');
+
+      assert.equal(second.status, first.status);
+      assert.deepEqual(second.body, first.body);
+    });
+
+    it('重設密碼：即使拿到 Google 帳號的重設 token，也不能替它設密碼 → 400 RESET_LINK_INVALID', async () => {
+      const { me } = await googleLogin();
+      // 讓 token 的簽發時間晚於帳號的更新時間，確認被擋下的原因是「沒有密碼」而不是時間檢查
+      await ctx.db.query(`UPDATE users SET updated_at = now() - interval '1 hour' WHERE id = $1`, [me.id]);
+      const secret = crypto.createHash('sha256').update('test-only-jwt-secret:reset-password').digest('hex');
+      const token = jwt.sign({ id: me.id, purpose: 'reset-password' }, secret, { expiresIn: '15m' });
+
+      const res = await ctx.api.post('/api/v1/auth/reset-password', {
+        json: { token, new_password: 'NewPass1234', confirm_password: 'NewPass1234' }
+      });
+      assertApiError(res, 400, 'RESET_LINK_INVALID');
+      const { rows } = await ctx.db.query('SELECT password FROM users WHERE id = $1', [me.id]);
+      assert.equal(rows[0].password, null);
+    });
+
+    // 申請刪除帳號：假 SMTP 收到信後，從信裡的連結取出確認 token
+    async function requestDeleteMail(user, token) {
+      const before = smtp.sentTo(user.email).length;
+      const res = await ctx.api.post('/api/v1/users/me/delete-request', { token });
+      assert.equal(res.status, 200, JSON.stringify(res.body));
+      const mails = smtp.sentTo(user.email);
+      assert.equal(mails.length, before + 1, '應該寄出一封確認信');
+      const body = mails.at(-1).body;
+      const match = body.match(/#delete_token=([\w.-]+)/);
+      assert.ok(match, `信裡找不到確認連結：${body}`);
+      assert.ok(body.includes(`${ctx.server.baseUrl}/profile.html#delete_token=`), `連結要指向本站的個人資料頁（${ctx.server.baseUrl}）：${body}`);
+      return match[1];
+    }
+
+    const deleteSecret = () => crypto.createHash('sha256').update('test-only-jwt-secret:delete-account').digest('hex');
+    const userExists = async (id) => (await ctx.db.query('SELECT 1 FROM users WHERE id = $1', [id])).rowCount === 1;
+
+    it('刪除帳號（沒有密碼）：寄確認信 → 點信裡的連結拿到 token → 確認刪除，帳號與身分紀錄都刪除', async () => {
+      const { token, me } = await googleLogin();
+      const deleteToken = await requestDeleteMail(me, token);
+
+      // 只是寄信，什麼都還沒刪
+      assert.equal(await userExists(me.id), true);
+
+      const res = await ctx.api.delete('/api/v1/users/me', { token, json: { delete_token: deleteToken } });
+      assert.equal(res.status, 200, JSON.stringify(res.body));
+      assert.equal(await userExists(me.id), false);
+      assert.equal((await ctx.db.query('SELECT 1 FROM user_identities WHERE user_id = $1', [me.id])).rowCount, 0);
+    });
+
+    it('刪除帳號（沒有密碼）：沒帶 token、token 亂寫、過期、別人的、登入用的 token 都不能刪', async () => {
+      const { token, me } = await googleLogin();
+      const other = await googleLogin();
+      const del = (json) => ctx.api.delete('/api/v1/users/me', { token, json });
+
+      assertApiError(await del({}), 400, 'INVALID_FIELDS');
+      assertApiError(await del({ password: PASSWORD }), 400, 'INVALID_FIELDS');
+      assertApiError(await del({ delete_token: 'garbage' }), 400, 'DELETE_LINK_INVALID');
+
+      const expired = jwt.sign({ id: me.id, purpose: 'delete-account' }, deleteSecret(), { expiresIn: -10 });
+      assertApiError(await del({ delete_token: expired }), 400, 'DELETE_LINK_INVALID');
+
+      // 別人申請的確認連結，不能拿來刪自己的帳號
+      const othersToken = await requestDeleteMail(other.me, other.token);
+      assertApiError(await del({ delete_token: othersToken }), 400, 'DELETE_LINK_INVALID');
+
+      // 用途不同的 token（登入用的、重設密碼用的）不能當成刪除確認
+      assertApiError(await del({ delete_token: token }), 400, 'DELETE_LINK_INVALID');
+      const resetSecret = crypto.createHash('sha256').update('test-only-jwt-secret:reset-password').digest('hex');
+      const resetToken = jwt.sign({ id: me.id, purpose: 'reset-password' }, resetSecret, { expiresIn: '15m' });
+      assertApiError(await del({ delete_token: resetToken }), 400, 'DELETE_LINK_INVALID');
+
+      assert.equal(await userExists(me.id), true);
+      assert.equal(await userExists(other.me.id), true);
+    });
+
+    it('刪除帳號：有密碼的帳號用密碼確認，不能申請確認信，也不能用 token 刪', async () => {
+      const user = await ctx.f.createUser();
+      const token = await ctx.login(user);
+      assertApiError(await ctx.api.post('/api/v1/users/me/delete-request', { token }), 400, 'DELETE_REQUIRES_PASSWORD');
+      assert.equal(smtp.sentTo(user.email).length, 0);
+
+      const fakeToken = jwt.sign({ id: user.id, purpose: 'delete-account' }, deleteSecret(), { expiresIn: '15m' });
+      assertApiError(await ctx.api.delete('/api/v1/users/me', { token, json: { delete_token: fakeToken } }), 400, 'INVALID_FIELDS');
+      assert.equal(await userExists(user.id), true);
+
+      assert.equal((await ctx.api.delete('/api/v1/users/me', { token, json: { password: PASSWORD } })).status, 200);
+      assert.equal(await userExists(user.id), false);
+    });
+
+    it('申請刪除確認信：要先登入', async () => {
+      assertApiError(await ctx.api.post('/api/v1/users/me/delete-request'), 401, 'UNAUTHORIZED');
+    });
+
+    it('寄信失敗（SMTP 連不上）→ 502 MAIL_SEND_FAILED，帳號還在', async () => {
+      const broken = await startServer({ ...GOOGLE_ENV, MAIL_HOST: '127.0.0.1', MAIL_PORT: '1' });
+      try {
+        const { rows } = await ctx.db.query(
+          `INSERT INTO users (name, email, signup_method) VALUES ('無密碼', $1, 'google') RETURNING id`,
+          [`nopw-${nextSub()}@example.test`]
+        );
+        const pv = crypto.createHmac('sha256', 'test-only-jwt-secret').update('').digest('hex').slice(0, 16);
+        const token = jwt.sign({ id: rows[0].id, role: 'USER', pv }, 'test-only-jwt-secret', { expiresIn: '1h' });
+
+        const res = await createClient(broken.baseUrl).post('/api/v1/users/me/delete-request', { token });
+        assertApiError(res, 502, 'MAIL_SEND_FAILED');
+        assert.ok(await broken.waitForLog('寄送刪除帳號確認信失敗'), broken.logs());
+        assert.equal(await userExists(rows[0].id), true);
+      } finally {
+        await broken.stop();
+      }
     });
 
     it('刪除使用者時，身分紀錄一併刪除', async () => {
