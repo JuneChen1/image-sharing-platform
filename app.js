@@ -87,9 +87,16 @@ async function main() {
   app.use('/api/v1', apiRouter);
 
   app.use((req, res) => {
-    res
-      .status(errors.ROUTE_NOT_FOUND.status)
-      .json(errorBody('ROUTE_NOT_FOUND'));
+    const wantsPage =
+      req.method === 'GET' &&
+      !req.path.startsWith('/api/') &&
+      req.accepts(['json', 'html']) === 'html';
+
+    res.status(errors.ROUTE_NOT_FOUND.status);
+    if (wantsPage) {
+      return res.sendFile(path.join(__dirname, 'public', '404.html'));
+    }
+    res.json(errorBody('ROUTE_NOT_FOUND'));
   });
 
   app.use((err, req, res, next) => {
