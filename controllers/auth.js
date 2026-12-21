@@ -11,7 +11,7 @@ const { nameMaxLength } = require('../config/constants');
 const appError = require('../utils/appError');
 const { toSafeLog } = require('../utils/safeLog');
 const { dataSource } = require('../db/data-source');
-const { sendResetPasswordEmail } = require('../utils/mailer');
+const { sendResetPasswordEmail, pickMailLang } = require('../utils/mailer');
 const { signAuthToken } = require('../utils/tokenUtils');
 
 function getResetPasswordSecret() {
@@ -129,7 +129,7 @@ const forgotPassword = async (req, res, next) => {
       const resetUrl = `${process.env.FRONTEND_URL}/reset-password.html?token=${resetToken}`;
 
       try {
-        await sendResetPasswordEmail(user.email, resetUrl);
+        await sendResetPasswordEmail(user.email, resetUrl, pickMailLang(req));
       } catch (mailError) {
         console.error('寄送重設密碼信件失敗：', toSafeLog(mailError));
       }
