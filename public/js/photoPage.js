@@ -4,6 +4,7 @@
   const statusEl = document.getElementById('status');
   const notFoundEl = document.getElementById('not-found');
   const detailEl = document.getElementById('photo-detail');
+  const { show: showUnshareAlert } = createAlert('unshare');
 
   // 網址是 /photos/<id>，id 是最後一段
   const photoId = decodeURIComponent(window.location.pathname.split('/').filter(Boolean).pop() || '');
@@ -178,8 +179,14 @@
           return;
         }
 
-        // 這張照片已經不存在，回首頁
-        window.location.href = '/';
+        // 這張照片已經不存在：收掉內容、顯示結果，讓使用者看得到再回首頁
+        photo = null;
+        detailEl.classList.add('d-none');
+        setStatus('', false);
+        showUnshareAlert(i18n.t('photo.unshared'), 'success');
+        setTimeout(() => {
+          window.location.href = '/';
+        }, 2000);
       } catch (error) {
         setStatus(i18n.t('common.networkError'), true);
       }
