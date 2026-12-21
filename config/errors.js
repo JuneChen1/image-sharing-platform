@@ -34,9 +34,9 @@ module.exports = {
   RESET_LINK_INVALID: { status: 400, message: '重設連結無效或已過期' },
   PASSWORD_NOT_SET: {
     status: 400,
-    message: '此帳號使用 Google 登入，未設定密碼，無法修改密碼。'
+    message: '此帳號使用 Google 登入，無需修改密碼。'
   },
-  DELETE_LINK_INVALID: { status: 400, message: '確認連結無效或已過期' },
+  DELETE_LINK_INVALID: { status: 400, message: '連結無效或已過期' },
   DELETE_REQUIRES_PASSWORD: {
     status: 400,
     message: '請輸入密碼以確認刪除帳號'
@@ -52,7 +52,7 @@ module.exports = {
   },
   GOOGLE_EMAIL_EXISTS: {
     status: 409,
-    message: '此 Email 已使用密碼註冊，請改用密碼登入'
+    message: '此 Email 已使用一般方式註冊，請改用密碼登入。'
   },
 
   // 登入狀態與權限

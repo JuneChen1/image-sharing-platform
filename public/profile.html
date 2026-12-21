@@ -59,7 +59,7 @@
         <button type="submit" id="profile-save-btn" class="btn btn-dark w-100 mb-3" data-i18n="profile.save">儲存變更</button>
         <a href="/change-password.html" id="change-password-link" class="btn btn-outline-dark w-100" data-i18n="profile.changePassword">修改密碼</a>
         <!-- 沒有密碼的帳號（Google 註冊）：上面的按鈕會被停用，改顯示這段說明 -->
-        <p id="no-password-note" class="text-muted small mt-2 mb-0 d-none" data-i18n="profile.noPasswordNote">此帳號使用 Google 登入，未設定密碼，無法修改密碼。</p>
+        <p id="no-password-note" class="text-muted small mt-2 mb-0 d-none" data-i18n="profile.noPasswordNote">此帳號使用 Google 登入，無需修改密碼。</p>
       </form>
 
       <hr class="my-4" />
@@ -90,7 +90,7 @@
               <input type="password" id="delete-account-password" class="form-control" autocomplete="current-password" required />
             </div>
             <!-- 沒有密碼的帳號（Google 註冊）：先寄確認信（說明），點信中的連結回來後才能按「確認刪除」 -->
-            <p id="delete-mail-info" class="mb-0 d-none" data-i18n="profile.deleteMailInfo">此帳號使用 Google 登入，無法以密碼確認。我們將寄送確認信至你的 Email，請在 15 分鐘內點擊信中連結，再按「確認刪除」即可刪除帳號。</p>
+            <p id="delete-mail-info" class="mb-0 d-none" data-i18n="profile.deleteMailInfo">我們將寄送確認信至你的 Email，請在 15 分鐘內點擊信中連結，再按「確認刪除」即可刪除帳號。</p>
             <p id="delete-mail-confirm" class="mb-0 d-none" data-i18n="profile.deleteMailConfirm">按下「確認刪除」後，你的帳號與所有資料將永久刪除。</p>
             <div id="delete-account-alert" class="alert d-none alert-dismissible d-flex align-items-center mt-3 mb-0" role="alert">
               <svg id="delete-account-alert-icon" width="16" height="16" fill="currentColor" class="flex-shrink-0 me-2" viewBox="0 0 16 16" role="img" aria-hidden="true"></svg>
