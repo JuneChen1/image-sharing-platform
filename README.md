@@ -4,7 +4,7 @@
 
 🔗 前往網頁：<https://picshare.junenaga.com>
 
-一個讓使用者上傳、分享與收藏照片的社群網站。本專案為架站與全端開發練習作品，旨在練習檔案上傳與處理、雲端部署、資料庫設計（CRUD）以及符合著作權規範的網頁呈現。
+一個讓使用者上傳、分享與收藏照片的社群網站。從需求設計到 AWS 雲端部署皆與 Claude Code 協作完成（個人主導架構決策、安全性把關與驗證），重點實踐了安全的檔案處理管線、版權友善的來源標示機制、可抽換的儲存層架構與完整的 API 測試。
 
 ---
 
@@ -20,96 +20,99 @@
 
 | 我的收藏庫 |
 | --- |
-![我的收藏庫](docs/screenshots/collections.jpg)
+|![我的收藏庫](docs/screenshots/collections.jpg)|
 
 ---
 
 ## 專案特點
 
-- 上傳圖片的安全處理： 以檔案內容（而非副檔名）判斷格式、限制檔案大小與像素、重新編碼為 WebP 並移除 EXIF（含拍攝位置）。
-- 版權友善設計： 上傳時須標示是否為原創，非原創必須填寫來源連結並確認已取得授權；使用者條款載明著作權通知與取下方式，管理者可強制下架並留下稽核紀錄。
-- 可替換的儲存層： 圖片儲存包成獨立模組，開發時存本機磁碟，線上存私有的 Amazon S3，透過修改環境變數進行切換。
-- 快取與下架兼顧： 圖片由後端代為讀取並設定快取標頭與 ETag，前面由 Cloudflare 快取；快取時間刻意設短，下架的圖片能在合理時間內消失。
-- 容器化與雲端部署： 以 Docker Compose 打包，部署在 AWS（EC2＋RDS＋S3），透過 Cloudflare Tunnel 對外提供 HTTPS。
+- **上傳圖片的安全處理**：以檔案內容（而非副檔名）判斷格式、限制檔案大小與像素、重新編碼為 WebP 並移除 EXIF（含拍攝位置）。
+- **版權友善設計**：上傳時須標示是否為原創，非原創必須填寫來源連結並確認已取得授權；使用者條款載明著作權通知與取下方式，管理者可強制下架並留下稽核紀錄。
+- **可替換的儲存層**：圖片儲存包成獨立模組，開發時存本機磁碟，線上存私有的 Amazon S3，透過修改環境變數進行切換。
+- **快取與下架兼顧**：圖片由後端代為讀取並設定快取標頭與 ETag，前面由 Cloudflare 快取；快取時間刻意設短，下架的圖片能在合理時間內消失。
+- **容器化與雲端部署**：以 Docker Compose 打包，部署在 AWS（EC2＋RDS＋S3），透過 Cloudflare Tunnel 對外提供 HTTPS。
 
 ---
 
-## 功能清單 (Features)
+## 功能清單
 
-- 上傳分享： 登入後以拖放或選擇檔案上傳一張圖片（JPEG／PNG／WebP，最大 5 MB），設定分類（可用空白一次輸入多個，最多 10 個）、是否原創、來源連結與備註後分享。每人每天最多上傳 10 張、總量 100 張。
-- 首頁瀏覽與篩選： 首頁提供標籤選單，依分類瀏覽照片；搜尋框可搜尋分享者或分類，並可切換「最新／熱門」排序。分類、排序與頁碼會記在網址上，從詳情頁返回時停在原本的位置。
-- 照片詳情頁： 每張照片有自己的網址，顯示作者、來源、分類與備註，可收藏、下載，自己的照片可編輯來源連結、備註與分類，或取消分享。
-- 帳號系統： 註冊、登入、登出、修改個人資料、忘記密碼和刪除帳號，也可以用 Google 帳號註冊與登入（選用，有設定才會顯示按鈕）。Google 帳號沒有密碼，刪除帳號時改用寄到 Email 的確認連結。刪除帳號或取消分享時，上傳的圖片檔案會一併刪除。
-- 收藏庫： 可新增、改名、刪除。同一張照片可放進多個收藏庫，每人最多 10 個收藏庫。
-- 分享紀錄： 查看自己（或其他使用者）分享過的照片。
-- 管理後台： 僅管理員可進入，可搜尋與篩選使用者、停權／解除停權、強制刪除照片與匯出刪除紀錄 CSV 等。
-- 中英雙語介面： 繁體中文與英語可隨時切換。
-- 隱私權政策與使用者條款： 說明收集的資料、上傳內容的處理、著作權規範與取下方式。
+- **上傳分享**：登入後以拖放或選擇檔案上傳一張圖片（JPEG／PNG／WebP，最大 5 MB），設定分類（可用空白一次輸入多個，最多 10 個）、是否原創、來源連結與備註後分享。每人每天最多上傳 10 張、總量 100 張。
+- **首頁瀏覽與篩選**：首頁提供標籤選單，依分類瀏覽照片；搜尋框可搜尋分享者或分類，並可切換「最新／熱門」排序。分類、排序與頁碼會記在網址上，從詳情頁返回時停在原本的位置。
+- **照片詳情頁**：每張照片有自己的網址，顯示作者、來源、分類與備註，可收藏、下載，自己的照片可編輯來源連結、備註與分類，或取消分享。
+- **帳號系統**：註冊、登入、登出、修改個人資料、忘記密碼和刪除帳號，也可以用 Google 帳號註冊與登入（選用，有設定才會顯示按鈕）。Google 帳號沒有密碼，刪除帳號時改用寄到 Email 的確認連結。刪除帳號或取消分享時，上傳的圖片檔案會一併刪除。
+- **收藏庫**：可新增、改名、刪除。同一張照片可放進多個收藏庫，每人最多 10 個收藏庫。
+- **分享紀錄**：查看自己（或其他使用者）分享過的照片。
+- **管理後台**：僅管理員可進入，可搜尋與篩選使用者、停權／解除停權、強制刪除照片與匯出刪除紀錄 CSV 等。
+- **中英雙語介面**：繁體中文與英語可隨時切換。
+- **隱私權政策與使用者條款**：說明收集的資料、上傳內容的處理、著作權規範與取下方式。
 
 ---
 
 ## 安全設計
 
-- 帳號安全：密碼只存 bcrypt 雜湊值，以 JWT 驗證登入，並對登入、註冊、上傳等操作做請求限流。
-- Google 登入：採伺服器端 OAuth 授權碼流程，Client Secret 只在後端；用放在短效 HttpOnly Cookie 的 `state` 擋偽造登入，並要求 Google 回傳的 Email 已驗證。不會自動合併同 Email 的既有帳號，避免被冒用 Email 接管帳號。
-- 上傳檔案：只接受特定圖片格式（不收 SVG），限制大小與像素，由伺服器重新編碼；儲存檔名由系統產生，讀取時嚴格檢查路徑。
-- 輸入與輸出：後端做輸入驗證，前端輸出做 escape，降低注入與 XSS 風險；使用者填寫的連結只接受 `https://`。
-- 安全標頭：設定 CSP（只允許載入列出的來源）、HSTS、`X-Content-Type-Options`、`X-Frame-Options` 與 `Referrer-Policy`。
-- 機密與雲端權限：機密只放在後端環境變數，S3 為私有 bucket，前端載入的 CDN 檔案加上 SRI 完整性檢查。
-- 日誌：錯誤寫入日誌前先整理，不記錄資料庫查詢參數，Email 會遮蔽；線上的 App 日誌送到 CloudWatch Logs。
+- **帳號安全**：密碼只存 bcrypt 雜湊值，以 JWT 驗證登入，並對登入、註冊、上傳等操作做請求限流。
+- **Google 登入**：採伺服器端 OAuth 授權碼流程，Client Secret 只在後端；用放在短效 HttpOnly Cookie 的 `state` 擋偽造登入，並要求 Google 回傳的 Email 已驗證。不會自動合併同 Email 的既有帳號，避免被冒用 Email 接管帳號。
+- **上傳檔案**：只接受特定圖片格式（不收 SVG），限制大小與像素，由伺服器重新編碼；儲存檔名由系統產生，讀取時嚴格檢查路徑。
+- **輸入與輸出**：後端做輸入驗證，前端輸出做 escape，降低注入與 XSS 風險；使用者填寫的連結只接受 `https://`。
+- **安全標頭**：設定 CSP（只允許載入列出的來源）、HSTS、`X-Content-Type-Options`、`X-Frame-Options` 與 `Referrer-Policy`。
+- **機密與雲端權限**：機密只放在後端環境變數，S3 為私有 bucket，前端載入的 CDN 檔案加上 SRI 完整性檢查。
+- **日誌**：錯誤寫入日誌前先整理，不記錄資料庫查詢參數，Email 會遮蔽；線上的 App 日誌送到 CloudWatch Logs。
 
 ---
 
 ## 專案技術
 
-1. Node.js v24.x
-2. Express v5.3.0
-3. pg v8.23.1
-4. typeorm v1.1.2
-5. multer v2.5.0
-6. sharp v0.35.5
-7. @aws-sdk/client-s3 v3
-8. dotenv v17.4.2
-9. cors v2.8.6
-10. express-rate-limit v8.7.2
-11. bcrypt v6.0.0
-12. jsonwebtoken v9.0.3
-13. nodemailer v10.3.1
-14. google-auth-library v11（Google 登入）
-15. Bootstrap v5.3.3（CDN）
-16. JavaScript（前端無框架）
-17. Docker、Docker Compose
+- **後端與資料庫**：Node.js (v24)、Express、TypeORM、PostgreSQL
+- **檔案與圖片處理**：Multer、Sharp、AWS SDK (S3)
+- **安全與認證**：bcrypt、JWT、google-auth-library (OAuth 2.0)、express-rate-limit
+- **前端**：Vanilla JavaScript、Bootstrap 5
+- **基礎設施與部署**：Docker / Docker Compose、AWS、Cloudflare
 
 ---
 
 ## 第三方服務
 
-1. PostgreSQL
-2. Amazon S3（線上的圖片儲存）
-3. SMTP 郵件服務（忘記密碼寄送重設連結、Google 帳號刪除帳號時寄送確認連結；使用 Brevo，以自己的網域寄信）
-4. 部署：AWS（EC2、RDS、S3、CloudWatch Logs）、Cloudflare（DNS、Tunnel）
-5. 流量統計：Cloudflare Web Analytics
-6. Google 登入（OAuth 2.0，選用）
+| 服務 | 用途 |
+| --- | --- |
+| **AWS** | 應用程式託管 (EC2)、資料庫 (RDS)、私有圖片儲存 (S3)、日誌 (CloudWatch Logs) |
+| **Cloudflare** | DNS 解析、HTTPS 通道 (Tunnel)、圖片邊緣快取與流量統計 (Web Analytics) |
+| **Brevo (SMTP)** | 寄送密碼重設連結與 Google 帳號刪除確認信（自訂網域） |
+| **Google OAuth 2.0** | 第三方帳號註冊與登入（選用） |
+
+```mermaid
+flowchart LR
+    User["使用者"] --> CF["Cloudflare<br/>(DNS / Tunnel / Cache)"]
+    CF --> EC2["AWS EC2<br/>(Docker: Node.js + Express)"]
+    EC2 --> RDS["AWS RDS<br/>(PostgreSQL)"]
+    EC2 --> S3["AWS S3<br/>(私有圖片 Bucket)"]
+    EC2 --> CW["CloudWatch Logs"]
+    EC2 --> Brevo["Brevo SMTP"]
+```
 
 ---
 
 ## 本地開發環境架設
 
-1. 複製專案
+1. 複製專案：
 
 ```bash
 git clone https://github.com/JuneChen1/image-sharing-platform.git
 ```
 
-2. 移動到專案資料夾
+2. 移動到專案資料夾：
 
 ```bash
 cd image-sharing-platform
 ```
 
-3. 環境變數設定：將 `.env.example` 改成 `.env`，並填入相關欄位（各欄位的說明、必填與選填、範例值請見 `.env.example` 裡的註解；部署用的變數如 `DATABASE_SSL`、`TRUST_PROXY`、`TUNNEL_TOKEN` 也在裡面，本機開發不用設）
-   > Unsplash 功能停用中，`UNSPLASH_ACCESS_KEY` 不用設定。
-   > Google 登入是選用的：不設定 `GOOGLE_AUTH_CLIENT_ID`／`GOOGLE_AUTH_CLIENT_SECRET` 時，登入頁不會顯示 Google 按鈕，其他功能不受影響。
+3. 環境變數設定：
+- 複製 `.env` 檔案
+```bash
+cp .env.example .env
+```
+- 填入相關欄位（各欄位的說明、必填與選填、範例值請見 `.env.example` 裡的註解；部署用的變數如 `DATABASE_SSL`、`TRUST_PROXY`、`TUNNEL_TOKEN` 也在裡面，本機開發不用設）
+
+> Google 登入是選用的：不設定 `GOOGLE_AUTH_CLIENT_ID`／`GOOGLE_AUTH_CLIENT_SECRET` 時，登入頁不會顯示 Google 按鈕，其他功能不受影響。
 
 > 上傳的圖片預設存在專案根目錄的 `uploads/`（不進版控），不需要任何雲端帳號。要改存 S3 時設定 `STORAGE_DRIVER=s3`、`S3_BUCKET`、`S3_REGION`，憑證由 AWS CLI profile 或 IAM Role 提供。
 
