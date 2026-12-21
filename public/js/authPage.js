@@ -267,7 +267,8 @@
     try {
       const response = await fetch('/api/v1/auth/forgot-password', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        // Accept-Language 帶目前的介面語言，重設密碼信用同一種語言寄
+        headers: { 'Content-Type': 'application/json', 'Accept-Language': i18n.getLang() },
         body: JSON.stringify({ email })
       });
       const body = await response.json();

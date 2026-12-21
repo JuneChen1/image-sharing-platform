@@ -14,7 +14,7 @@ const {
   signDeleteAccountToken,
   isValidDeleteAccountToken
 } = require('../utils/tokenUtils');
-const { sendDeleteAccountEmail } = require('../utils/mailer');
+const { sendDeleteAccountEmail, pickMailLang } = require('../utils/mailer');
 const { toSafeLog } = require('../utils/safeLog');
 const {
   attachCategories,
@@ -132,7 +132,7 @@ const userController = {
       const confirmUrl = `${baseUrl}/profile.html#delete_token=${token}`;
 
       try {
-        await sendDeleteAccountEmail(req.user.email, confirmUrl);
+        await sendDeleteAccountEmail(req.user.email, confirmUrl, pickMailLang(req));
       } catch (mailError) {
         console.error('寄送刪除帳號確認信失敗：', toSafeLog(mailError));
         return next(appError('MAIL_SEND_FAILED'));

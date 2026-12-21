@@ -10,33 +10,70 @@ const transporter = nodemailer.createTransport({
   }
 });
 
-async function sendResetPasswordEmail(to, resetUrl) {
-  await transporter.sendMail({
-    from: process.env.MAIL_FROM || process.env.MAIL_USER,
-    to,
-    subject: '重設密碼 - 圖個方便 | PicShare',
-    html: `
-      <p>您好，</p>
-      <p>我們收到您重設密碼的請求，請點擊以下連結重設密碼（15 分鐘內有效）：</p>
-      <p><a href="${resetUrl}">${resetUrl}</a></p>
-      <p>若您並未申請重設密碼，請忽略此信件，您的密碼不會有任何變動。</p>
-    `
-  });
+// 寄給使用者的信分中英文；前端用 Accept-Language 帶目前的介面語言，認不得的一律英文
+function pickMailLang(req) {
+  return req.acceptsLanguages(['en', 'zh']) || 'en';
 }
 
-async function sendDeleteAccountEmail(to, confirmUrl) {
-  await transporter.sendMail({
-    from: process.env.MAIL_FROM || process.env.MAIL_USER,
-    to,
+const RESET_PASSWORD_MAIL = {
+  zh: {
+    subject: '重設密碼 - 圖個方便 | PicShare',
+    html: (url) => `
+      <p>您好，</p>
+      <p>我們收到您重設密碼的請求，請點擊以下連結重設密碼（15 分鐘內有效）：</p>
+      <p><a href="${url}">${url}</a></p>
+      <p>若您並未申請重設密碼，請忽略此信件，您的密碼不會有任何變動。</p>
+    `
+  },
+  en: {
+    subject: 'Reset your password - PicShare',
+    html: (url) => `
+      <p>Hello,</p>
+      <p>We received a request to reset your password. Click the link below to set a new one (valid for 15 minutes):</p>
+      <p><a href="${url}">${url}</a></p>
+      <p>If you didn't request this, you can ignore this email. Your password will not change.</p>
+    `
+  }
+};
+
+const DELETE_ACCOUNT_MAIL = {
+  zh: {
     subject: '確認刪除帳號 - 圖個方便 | PicShare',
-    html: `
+    html: (url) => `
       <p>您好，</p>
       <p>我們收到您刪除帳號的請求。請登入後點擊以下連結，並在頁面上按下「確認刪除」（15 分鐘內有效）：</p>
-      <p><a href="${confirmUrl}">${confirmUrl}</a></p>
+      <p><a href="${url}">${url}</a></p>
       <p>帳號刪除後，您的所有分享、收藏庫與收藏紀錄都會被永久刪除，無法復原。</p>
       <p>若您並未申請刪除帳號，請忽略此信件，您的帳號不會有任何變動。</p>
     `
+  },
+  en: {
+    subject: 'Confirm account deletion - PicShare',
+    html: (url) => `
+      <p>Hello,</p>
+      <p>We received a request to delete your account. Log in, open the link below, then click “Confirm delete” on the page (valid for 15 minutes):</p>
+      <p><a href="${url}">${url}</a></p>
+      <p>Deleting your account permanently removes all your shared photos, collections and saved items. This can't be undone.</p>
+      <p>If you didn't request this, you can ignore this email. Your account will not change.</p>
+    `
+  }
+};
+
+async function sendUserEmail(to, template, url) {
+  await transporter.sendMail({
+    from: process.env.MAIL_FROM || process.env.MAIL_USER,
+    to,
+    subject: template.subject,
+    html: template.html(url)
   });
+}
+
+async function sendResetPasswordEmail(to, resetUrl, lang) {
+  await sendUserEmail(to, RESET_PASSWORD_MAIL[lang] ?? RESET_PASSWORD_MAIL.en, resetUrl);
+}
+
+async function sendDeleteAccountEmail(to, confirmUrl, lang) {
+  await sendUserEmail(to, DELETE_ACCOUNT_MAIL[lang] ?? DELETE_ACCOUNT_MAIL.en, confirmUrl);
 }
 
 const REPORT_REASON_LABELS = {
@@ -82,6 +119,7 @@ async function sendReportNotificationEmail({
 }
 
 module.exports = {
+  pickMailLang,
   sendResetPasswordEmail,
   sendDeleteAccountEmail,
   sendReportNotificationEmail
