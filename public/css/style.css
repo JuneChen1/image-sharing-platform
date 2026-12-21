@@ -733,11 +733,14 @@ body > main {
   #new-collection-btn,
   .collection-edit-link,
   .collection-delete-link,
-  footer a[href^="mailto:"],
   footer .footer-link {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
+  }
+
+  footer .footer-icon-link {
+    min-width: 2.75rem;
   }
 
   #results .photo-media {
@@ -1613,10 +1616,17 @@ a.tag-pill:hover {
   text-decoration: underline;
 }
 
-.footer-link-mail {
+/* 頁尾的信箱與 GitHub 只顯示圖示：兩個圖示放同一格（中間不畫分隔線），點擊範圍比圖示大 */
+.footer-icons {
+  gap: 0.25rem;
+}
+
+.footer-icon-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  justify-content: center;
+  min-width: 2rem;
+  min-height: 2rem;
 }
 
 .footer-copy {
