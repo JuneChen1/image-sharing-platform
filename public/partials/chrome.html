@@ -237,6 +237,8 @@
           />
           <button type="button" id="collect-new-btn" class="btn btn-dark text-nowrap" data-i18n="collect.createAndAdd" disabled>建立並加入</button>
         </div>
+        <!-- 收藏庫滿了只是停用「建立新收藏庫」，不是錯誤，所以用欄位下方的灰字說明 -->
+        <div id="collect-limit-hint" class="form-text d-none" data-i18n="error.COLLECTION_LIMIT_REACHED">最多只能有 10 個收藏庫</div>
         <div id="collect-alert" class="alert d-none alert-dismissible d-flex align-items-center mt-2 mb-0" role="alert">
           <svg id="collect-alert-icon" width="16" height="16" fill="currentColor" class="flex-shrink-0 me-2" viewBox="0 0 16 16" role="img" aria-hidden="true"></svg>
           <div id="collect-alert-message" class="flex-grow-1"></div>

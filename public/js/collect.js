@@ -5,6 +5,7 @@
   const collectListEl = document.getElementById('collect-list');
   const collectNewNameEl = document.getElementById('collect-new-name');
   const collectNewBtn = document.getElementById('collect-new-btn');
+  const collectLimitHintEl = document.getElementById('collect-limit-hint');
 
   let currentPhotoId = null;
   // 目前清單：{ photoId, added: 這張照片所在的收藏庫 id }
@@ -72,13 +73,11 @@
       return;
     }
 
-    // 已達收藏庫上限就不能再建立新的，直接停用輸入並說明
+    // 已達收藏庫上限就不能再建立新的，停用輸入並在下方說明（照片仍可收進現有的收藏庫）
     const atLimit = body.data.length >= COLLECTION_LIMIT;
     collectNewNameEl.disabled = atLimit;
-    if (atLimit) {
-      collectNewBtn.disabled = true;
-      showAlert(i18n.t('error.COLLECTION_LIMIT_REACHED'));
-    }
+    if (atLimit) collectNewBtn.disabled = true;
+    collectLimitHintEl.classList.toggle('d-none', !atLimit);
 
     if (body.data.length === 0) {
       collectListEl.innerHTML = `<div class="text-muted small">${i18n.t('collect.empty')}</div>`;
@@ -261,6 +260,7 @@
     collectNewNameEl.value = '';
     collectNewNameEl.disabled = false;
     collectNewBtn.disabled = true;
+    collectLimitHintEl.classList.add('d-none');
     currentPhotoId = null;
     currentView = null;
   });
