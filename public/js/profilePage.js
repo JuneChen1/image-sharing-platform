@@ -169,7 +169,8 @@
     try {
       const response = await fetch('/api/v1/users/me/delete-request', {
         method: 'POST',
-        headers: window.auth.getAuthHeader()
+        // Accept-Language 帶目前的介面語言，確認信用同一種語言寄
+        headers: { ...window.auth.getAuthHeader(), 'Accept-Language': i18n.getLang() }
       });
       const body = await response.json();
 
