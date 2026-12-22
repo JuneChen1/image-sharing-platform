@@ -576,6 +576,26 @@ body > main {
   }
 }
 
+/* 照片外層的連結／按鈕：讓圖片可以用 Tab 聚焦、Enter 開啟。焦點框畫在內側，免得被卡片的 overflow: hidden 裁掉 */
+.photo-link {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0.375rem;
+  background: none;
+}
+
+.photo-link > .card-img-top {
+  display: block;
+  width: 100%;
+}
+
+.photo-link:focus-visible {
+  outline: 3px solid #0d6efd;
+  outline-offset: -3px;
+}
+
 /* 收藏庫內的照片卡片：移除按鈕平時隱藏，滑過卡片或鍵盤聚焦時才出現在圖片右上角（風格比照首頁卡片的圓形圖示鈕）；觸控裝置沒有 hover，所以一直顯示 */
 .collection-photo-media {
   position: relative;
@@ -803,9 +823,12 @@ body > main {
     padding: 0.25rem 0.5rem 0.25rem 0;
   }
 
-  #results .photo-media .card-img-top {
+  #results .photo-media .photo-link {
     grid-row: 1;
     grid-column: 1 / -1;
+  }
+
+  #results .photo-media .card-img-top {
     border-radius: 0.375rem;
   }
 

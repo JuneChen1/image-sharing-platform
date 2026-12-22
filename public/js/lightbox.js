@@ -21,6 +21,8 @@
   let currentShareUrl = '';
   let currentCollectId = null;
   let currentOnRemoveFromCollection = null;
+  // 打開燈箱前聚焦的元素：關閉後把焦點還回去，鍵盤操作才能從原本那張照片繼續
+  let returnFocusEl = null;
 
   function personLinkHTML(name) {
     return `<span class="person-name">${escapeHtml(name)}</span>`;
@@ -129,8 +131,14 @@
       'd-none',
       !currentOnRemoveFromCollection
     );
+    returnFocusEl = document.activeElement;
     bootstrap.Modal.getOrCreateInstance(lightboxModalEl).show();
   };
+
+  lightboxModalEl.addEventListener('hidden.bs.modal', () => {
+    // 從燈箱接著開別的視窗（收藏、分享）時，焦點留在那個視窗
+    if (returnFocusEl?.isConnected && !document.querySelector('.modal.show')) returnFocusEl.focus();
+  });
 
   lightboxRemoveFromCollection.addEventListener('click', () => {
     if (!currentOnRemoveFromCollection) return;

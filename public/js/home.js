@@ -182,13 +182,12 @@
       return;
     }
 
-    const img = event.target.closest('img[data-photo-id]');
-    if (!img) return;
+    const photoLink = event.target.closest('a[data-photo-id]');
+    if (!photoLink) return;
 
-    const photo = currentPhotos.find((p) => p.id === img.dataset.photoId);
-    if (!photo) return;
-
-    openPhotoPage(photo.id, event);
+    // 連結本身可以用鍵盤開啟；這裡接手是為了記住捲動位置（Ctrl／⌘ 點擊照樣開新分頁）
+    event.preventDefault();
+    openPhotoPage(photoLink.dataset.photoId, event);
   });
 
   paginationEl.addEventListener('click', async (event) => {
@@ -421,12 +420,13 @@
     return `
       <div class="card">
         <div class="photo-media">
-          <img
-            src="${escapeHtml(photo.image_url)}"
-            class="card-img-top lightbox-trigger"
-            data-photo-id="${escapeHtml(photo.id)}"
-            alt="${escapeHtml(i18n.t('common.photoAlt', { name: photoAuthorName(photo) }))}"
-          />
+          <a href="/photos/${encodeURIComponent(photo.id)}" class="photo-link" data-photo-id="${escapeHtml(photo.id)}">
+            <img
+              src="${escapeHtml(photo.image_url)}"
+              class="card-img-top"
+              alt="${escapeHtml(i18n.t('common.photoAlt', { name: photoAuthorName(photo) }))}"
+            />
+          </a>
           <div class="photo-overlay-top">
             ${
               window.auth.isLoggedIn()
