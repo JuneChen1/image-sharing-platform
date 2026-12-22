@@ -184,12 +184,13 @@
           <div class="col-md-3 col-sm-6 col-12">
             <div class="card h-100 collection-photo-card">
               <div class="collection-photo-media photo-image-wrap">
-                <img
-                  src="${escapeHtml(photo.image_url)}"
-                  class="card-img-top lightbox-trigger"
-                  data-photo-id="${escapeHtml(photo.id)}"
-                  alt="${escapeHtml(i18n.t('common.photoAlt', { name: photoAuthorName(photo) }))}"
-                />
+                <button type="button" class="photo-link" data-photo-id="${escapeHtml(photo.id)}">
+                  <img
+                    src="${escapeHtml(photo.image_url)}"
+                    class="card-img-top"
+                    alt="${escapeHtml(i18n.t('common.photoAlt', { name: photoAuthorName(photo) }))}"
+                  />
+                </button>
                 <button
                   type="button"
                   class="collection-remove-btn"
@@ -365,10 +366,10 @@
       return;
     }
 
-    const img = event.target.closest('img[data-photo-id]');
-    if (!img) return;
+    const photoButton = event.target.closest('button[data-photo-id]');
+    if (!photoButton) return;
 
-    const photo = currentPhotos.find((p) => p.id === img.dataset.photoId);
+    const photo = currentPhotos.find((p) => p.id === photoButton.dataset.photoId);
     if (!photo) return;
 
     window.openLightbox({
