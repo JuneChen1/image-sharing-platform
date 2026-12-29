@@ -1836,6 +1836,17 @@ html:not([lang="en"]) .lang-en {
   border-top: 1px solid var(--bs-border-color);
 }
 
+/* 「使用 Google 登入即表示你同意…」中文版維持一行：左右借用卡片內距，字級隨寬度縮放
+   （整句約 25 個字寬）。英文版太長，照常換行 */
+#google-login-block {
+  container-type: inline-size;
+}
+
+:lang(zh-Hant) .google-consent {
+  margin-inline: -16px;
+  font-size: clamp(0.625rem, (100cqi + 32px) / 25.2, 0.875rem);
+}
+
 .google-login-btn {
   display: flex;
   align-items: center;
