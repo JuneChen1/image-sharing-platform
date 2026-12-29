@@ -19,6 +19,12 @@ window.partialsReady = (async function loadPartials() {
       }
     })
   );
+  // 版權年份：首次發布年是 2026，之後顯示成「2026–當年」。
+  // 片段用 outerHTML 插入時 <script> 不會執行，所以在這裡填
+  const FIRST_YEAR = 2026;
+  const year = new Date().getFullYear();
+  const yearNode = document.getElementById('footer-year');
+  if (yearNode && year > FIRST_YEAR) yearNode.textContent = `${FIRST_YEAR}–${year}`;
   i18n.applyI18n();
   i18n.renderLangControls();
 })();
