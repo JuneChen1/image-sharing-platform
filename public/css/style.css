@@ -1836,6 +1836,34 @@ html:not([lang="en"]) .lang-en {
   border-top: 1px solid var(--bs-border-color);
 }
 
+/* 登入／註冊頁的同意條款：次要資訊，用淡灰小字，不搶按鈕和「註冊」連結的注意力 */
+.consent-note {
+  color: #6b7280;
+  font-size: 0.75rem;
+}
+
+/* 連結只比內文深一點，保留淺色底線讓人看得出可以點 */
+.consent-note a {
+  color: #4b5563;
+  text-decoration-color: #c4c8cf;
+}
+
+.consent-note a:hover,
+.consent-note a:focus-visible {
+  color: #1f2937;
+  text-decoration-color: currentColor;
+}
+
+/* 中文和連結之間留一點空隙（英文文案本身就有空格）。
+   左右借 8px 卡片內距，最窄的卡片也能排成一行 */
+:lang(zh-Hant) .consent-note {
+  margin-inline: -8px;
+}
+
+:lang(zh-Hant) .consent-note a {
+  margin-inline: 0.25em;
+}
+
 .google-login-btn {
   display: flex;
   align-items: center;
